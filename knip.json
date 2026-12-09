@@ -2,6 +2,9 @@
   "$schema": "https://unpkg.com/knip@6/schema.json",
   "ignore": [".claude/**"],
   "workspaces": {
-    "packages/openapi": {}
+    "packages/openapi": {},
+    "apps/api": {
+      "entry": ["scripts/*.ts"]
+    }
   }
 }

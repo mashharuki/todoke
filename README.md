@@ -39,6 +39,7 @@ pnpm test           # API の vitest
 pnpm build          # 全パッケージのビルド（web は dist/ を生成）
 pnpm check          # 上記を一括実行
 pnpm --filter @todoke/cdk synth   # CDK 合成（AWS 認証情報は不要）
+pnpm --filter @todoke/api verify:testnet   # .env の Testnet アカウントを検証（公開情報のみ出力）
 ```
 
 ## 自動チェック（フック）

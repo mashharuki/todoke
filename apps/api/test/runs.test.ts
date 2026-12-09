@@ -73,6 +73,8 @@ describe("POST /api/demo/runs", () => {
   it.each([
     ["unknown dataset", { datasetId: "nope" }],
     ["missing datasetId", {}],
+    ["unknown extra key", { datasetId: "noto-full-v1", extra: 1 }],
+    ["non-string datasetId", { datasetId: 1 }],
     ["null body", "null"],
     ["non-JSON body", "not json"],
   ])("rejects %s with 400", async (_name, body) => {

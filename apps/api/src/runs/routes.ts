@@ -1,31 +1,28 @@
-import { type ApiError, DATASET_IDS, type DatasetId } from "@todoke/shared";
+import type { ApiError } from "@todoke/shared";
 import { Hono } from "hono";
 import { createRun } from "./create-run";
+import { createRunRequestSchema, describeIssue, idempotencyKeySchema } from "./schema";
 import type { RunStore } from "./store";
-
-const MAX_IDEMPOTENCY_KEY_LENGTH = 128;
 
 function error(code: string, message: string): ApiError {
   return { error: { code, message } };
-}
-
-function isDatasetId(value: unknown): value is DatasetId {
-  return typeof value === "string" && (DATASET_IDS as readonly string[]).includes(value);
 }
 
 export function runsRoutes(store: RunStore): Hono {
   const routes = new Hono();
 
   routes.post("/", async (c) => {
-    const key = c.req.header("Idempotency-Key");
-    if (key !== undefined && (key.length === 0 || key.length > MAX_IDEMPOTENCY_KEY_LENGTH)) {
-      return c.json(
-        error(
-          "invalid_idempotency_key",
-          `Idempotency-Key must be 1-${MAX_IDEMPOTENCY_KEY_LENGTH} characters`,
-        ),
-        400,
-      );
+    const rawKey = c.req.header("Idempotency-Key");
+    let key: string | undefined;
+    if (rawKey !== undefined) {
+      const parsedKey = idempotencyKeySchema.safeParse(rawKey);
+      if (!parsedKey.success) {
+        return c.json(
+          error("invalid_idempotency_key", "Idempotency-Key must be 1-128 characters"),
+          400,
+        );
+      }
+      key = parsedKey.data;
     }
 
     let body: unknown;
@@ -34,13 +31,11 @@ export function runsRoutes(store: RunStore): Hono {
     } catch {
       return c.json(error("invalid_json", "Request body must be JSON"), 400);
     }
-    const datasetId = (body as { datasetId?: unknown } | null)?.datasetId;
-    if (!isDatasetId(datasetId)) {
-      return c.json(
-        error("invalid_dataset", `datasetId must be one of: ${DATASET_IDS.join(", ")}`),
-        400,
-      );
+    const parsed = createRunRequestSchema.safeParse(body);
+    if (!parsed.success) {
+      return c.json(error("invalid_request", describeIssue(parsed.error)), 400);
     }
+    const { datasetId } = parsed.data;
 
     // A replayed start request returns the existing run instead of creating a new one.
     if (key !== undefined) {

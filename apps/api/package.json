@@ -7,12 +7,16 @@
     "dev": "tsx watch src/server.ts",
     "build": "tsc --noEmit",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "verify:testnet": "tsx --env-file=../../.env scripts/verify-testnet-account.ts",
+    "wallet:new": "tsx --env-file=../../.env scripts/create-testnet-wallet.ts"
   },
   "dependencies": {
     "@hono/node-server": "2.1.11",
     "@todoke/shared": "workspace:*",
-    "hono": "5.0.0"
+    "hono": "5.0.0",
+    "xrpl": "5.4.0",
+    "zod": "4.6.7"
   },
   "devDependencies": {
     "@types/node": "24",
