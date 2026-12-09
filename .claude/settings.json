@@ -5,10 +5,15 @@
   },
   "permissions": {
     "allow": [
+      "Bash(pnpm check)",
+      "Bash(pnpm lint)",
+      "Bash(pnpm format)",
+      "Bash(pnpm typecheck)",
+      "Bash(pnpm test:*)",
+      "Bash(pnpm build)",
+      "Bash(pnpm knip)",
+      "Bash(pnpm dup)",
       "Bash(rm -rf:*)",
-      "Bash(npm run lint)",
-      "Bash(npm run build)",
-      "Bash(npm run test:*)",
       "Read(~/.zshrc)"
     ],
     "deny": [
@@ -54,12 +59,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/lint-on-save.sh",
-            "timeout": 30
-          },
-          {
-            "type": "command",
-            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/format-on-save.sh",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/biome-on-save.sh",
             "timeout": 30
           }
         ]
@@ -86,6 +86,11 @@
     "Stop": [
       {
         "hooks": [
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/check-on-stop.sh",
+            "timeout": 180
+          },
           {
             "type": "command",
             "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/notify-completion.sh",

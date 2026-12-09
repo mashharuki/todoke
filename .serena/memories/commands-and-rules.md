@@ -9,6 +9,13 @@
 - `pnpm check` = lint → knip → dup → typecheck → test → build（全て通過済み）
 - `pnpm --filter @todoke/cdk synth`（AWS認証不要、`cdk synth --strict`）
 
+## フック（2026-12-09 追加）
+- `.claude/hooks/biome-on-save.sh`（PostToolUse Edit|Write）: 編集ファイルに biome check --write。残エラーは exit 2 で Claude に返す。
+- `.claude/hooks/check-on-stop.sh`（Stop）: `pnpm check` 一式。`stop_hook_active` でループ回避、作業ツリーのハッシュ（`.claude/logs/last-check.sha`）が同じならスキップ。全体約6秒。
+- lefthook（`lefthook.yml`、`prepare` で自動インストール）: pre-commit=staged に biome + 型検査、pre-push=`pnpm check`。
+- 旧 `format-on-save.sh` / `lint-on-save.sh`（Prettier/ESLint 前提）は settings から外した。ファイルは残存、削除は要判断。
+- `.claude/hooks/block-dangerous-commands.sh` は Bash コマンド文字列中の `rm -f` を誤検知する（heredoc 内でも）。スクリプトは Write ツールで書き、`rm` はフラグなしで使う。
+
 ## 設定の要点
 - `knip.json` は `.claude/**` を ignore。`.jscpd.json` は apps/packages の ts/tsx、threshold 0。
 - `biome.json` は `.claude`、dist、cdk.out、drawio、lock を除外。

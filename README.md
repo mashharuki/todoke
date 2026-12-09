@@ -41,6 +41,17 @@ pnpm check          # 上記を一括実行
 pnpm --filter @todoke/cdk synth   # CDK 合成（AWS 認証情報は不要）
 ```
 
+## 自動チェック（フック）
+
+| タイミング                                              | 内容                                                                                      |
+| ------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| Claude の編集直後（`.claude/hooks/biome-on-save.sh`）   | 編集したファイルに Biome の整形と lint --fix                                              |
+| Claude の応答完了時（`.claude/hooks/check-on-stop.sh`） | `pnpm check` 一式。失敗すると Claude に差し戻す。作業ツリーが前回成功時と同じならスキップ |
+| `git commit`（lefthook）                                | ステージ済みファイルに Biome、TS 変更時は型検査                                           |
+| `git push`（lefthook）                                  | `pnpm check`                                                                              |
+
+lefthook は `pnpm install` の `prepare` で自動的に入る。設定は `lefthook.yml`。
+
 環境変数は `.env.example` を `.env.local` にコピーして設定する（`.env*` は git 管理外）。
 
 ## 次に実装する一つ目の機能

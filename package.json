@@ -18,12 +18,14 @@
     "format": "biome check --write .",
     "check": "pnpm lint && pnpm knip && pnpm dup && pnpm typecheck && pnpm test && pnpm build",
     "knip": "knip",
-    "dup": "jscpd"
+    "dup": "jscpd",
+    "prepare": "lefthook install"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.10",
     "jscpd": "5.4.3",
     "knip": "6.54.0",
+    "lefthook": "2.3.2",
     "typescript": "7.0.2"
   }
 }
