@@ -21,6 +21,9 @@
 - `biome.json` は `.claude`、dist、cdk.out、drawio、lock を除外。
 - `.env.example` のみコミット。`.env*` は git 管理外。
 
+## コード規約（ユーザー指示）
+- テストファイルは各パッケージの `test/` 配下に置き、`src/` に混ぜない（例: `apps/api/test/oracle/score.test.ts` が `../../src/oracle/score` を import）。tsconfig の include に `test` を含める。
+
 ## 守るルール（~/git/AGENTS.md 由来）
 - 返答・コミット・ドキュメントは日本語。push、PR作成、デプロイ、依存の無断追加はしない。git add/commit は依頼時のみ（ファイル指定）。
 - 秘密情報（.env、鍵、ウォレット）は読まない。XRPL は Testnet のみ。
