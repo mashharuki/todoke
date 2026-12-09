@@ -6,6 +6,7 @@
  *   pnpm --filter @todoke/api verify:testnet                 # auto-discovers XRPL_*_SEED / XRPL_*_SECRET
  *   pnpm --filter @todoke/api verify:testnet MY_SEED_VAR ... # explicit variable names
  */
+import { RLUSD_TESTNET } from "@todoke/shared";
 import { Client, dropsToXrp, ECDSA, Wallet } from "xrpl";
 
 const url = process.env.XRPL_TESTNET_WSS_URL ?? "wss://s.altnet.rippletest.net:51233";
@@ -65,7 +66,7 @@ try {
       if (trust.length === 0) console.log("  trust lines: none");
       for (const l of trust) {
         console.log(
-          `  trust line: ${l.currency} issuer=${l.account} balance=${l.balance} limit=${l.limit}`,
+          `  trust line: ${l.currency === RLUSD_TESTNET.currency && l.account === RLUSD_TESTNET.issuer ? "RLUSD(Testnet)" : l.currency} issuer=${l.account} balance=${l.balance} limit=${l.limit}`,
         );
       }
     } catch (e) {

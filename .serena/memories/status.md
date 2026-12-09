@@ -13,7 +13,11 @@
 **Oracle 公開 実装済み・Testnet実測済み（2026-12-09）**: `apps/api/src/oracle/`（publisher.ts=インターフェース, xrpl-publisher.ts, zone-code.ts）、`runs/publish-run.ts`。POSTは202即返し→裏で scored→oracle-submitted(署名後・送信前にtxHash保存)→oracle-confirmed(同じ検証済み台帳からledger_entryで読み戻し一致確認)。失敗は run.error と stage=failed に記録。`XRPL_ORACLE_SEED` 未設定なら公開なし（scoredで停止）。`pnpm --filter @todoke/api oracle:smoke`（一時ウォレットで約10秒、成功）。優先度が確定したゾーンのみ公開（欠測ゾーンは載せない＝発券側で保留）。
 **罠**: rippled は `Scale: 0` を拒否（"may not be explicitly set to default"）、xrpl.js は AssetPrice と Scale の両方を要求 → 優先度×10・Scale 1 で公開、読み戻しは AssetPrice×10^-Scale。BaseAsset はゾーンID ASCII→20byte hex、QuoteAsset は "SCR"。
 **制限**: 裏処理は fire-and-forget（Lambda では Step Functions へ移行要）。実行ごとに Oracle オブジェクトが残る（所有者準備金、OracleDelete は未実装）。ユーザーの XRPL_ORACLE_SEED アカウントは rwnXVga2…M29（Testnet、100 XRP、trust line なし）。
-**次の一手**: Bedrock による断水表のAI抽出と原文照合（1-2）、または発券側（確定Oracle参照→ZKP→署名QR、1-6/1-7）。旧記述: OracleSet を Testnet へ送信し確定値を読み戻す（stage を進める）。xrpl.js の追加（依存追加→承認要）、Oracle の台帳仕様は Vault の 20261209-xrpl-price-oracle-research.md を参照。送信は Testnet 専用で、ウォレット鍵は .env.local（読まない）。
+**RLUSD 調査結果（2026-12-09、公式 docs.ripple.com の "RLUSD on the XRPL" を全文確認 + Testnet台帳で実測）**: Testnet 発行元 `rpcFL7MzZvGYFCihoUx9nrhhgAp4nSDdvG`（devnetと同一）、通貨コード `524C555344000000000000000000000000000000`。発行元は AllowTrustLineLocking=true・RequireAuth/TransferRate なし → **RLUSD の Token Escrow は Testnet で可能**（TokenEscrow amendment 有効も確認）。Testnet RLUSD の入手は https://tryrlusd.com/（先に trust line が必要、ブラウザ操作）。定数は `packages/shared/src/rlusd.ts`。
+**教訓**: Web検索の要約が示した発行元 `rQhWct2f…` は誤りで、台帳上は何も発行していなかった。アドレスは必ず公式ページ全文＋台帳（gateway_balances 等）で確認する。
+**スクリプト**: `trustline:rlusd <SEED_VAR...>`（発行元のロッキングフラグを確認してから TrustSet）。`.env.example` に XRPL_PREFECTURE_SEED / XRPL_NGO_SEED / XRPL_SHOP_SEED を追加（ユーザーが wallet:new で作成予定、未作成）。
+**次の一手（RLUSD フロー）**: ドナー2者の Escrow（固定額）→ 店舗精算（EscrowFinish）→ 期限後の返還（EscrowCancel）の設計と実装。Finish の条件方式（Condition/Fulfillment か FinishAfter か）は Vault の spike 17 レビュー（20261128-implementation-codex-spike17.md）を読んで決める。
+**旧次の一手**: Bedrock による断水表のAI抽出と原文照合（1-2）、または発券側（確定Oracle参照→ZKP→署名QR、1-6/1-7）。旧記述: OracleSet を Testnet へ送信し確定値を読み戻す（stage を進める）。xrpl.js の追加（依存追加→承認要）、Oracle の台帳仕様は Vault の 20261209-xrpl-price-oracle-research.md を参照。送信は Testnet 専用で、ウォレット鍵は .env.local（読まない）。
 第2段階: 同一受付IDの再送で二重精算しない（Testnet実演）。
 
 ## 未確認・要判断
