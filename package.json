@@ -1,0 +1,29 @@
+{
+  "name": "todoke",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Todoke: offline-first disaster aid pass with RLUSD settlement on XRPL Testnet",
+  "packageManager": "pnpm@10.33.0",
+  "engines": {
+    "node": ">=24.20.0 <25",
+    "pnpm": ">=10.33.0 <11"
+  },
+  "scripts": {
+    "dev:web": "pnpm --filter @todoke/web dev",
+    "dev:api": "pnpm --filter @todoke/api dev",
+    "build": "pnpm -r build",
+    "typecheck": "pnpm -r typecheck",
+    "test": "pnpm -r --if-present test",
+    "lint": "biome check .",
+    "format": "biome check --write .",
+    "check": "pnpm lint && pnpm knip && pnpm dup && pnpm typecheck && pnpm test && pnpm build",
+    "knip": "knip",
+    "dup": "jscpd"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.10",
+    "jscpd": "5.4.3",
+    "knip": "6.54.0",
+    "typescript": "7.0.2"
+  }
+}

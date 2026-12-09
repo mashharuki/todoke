@@ -17,3 +17,8 @@
 .fetchdog/
 
 Claude outputs
+# build outputs
+dist
+cdk.out
+*.tsbuildinfo
+.state
