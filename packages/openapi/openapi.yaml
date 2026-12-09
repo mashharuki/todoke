@@ -19,9 +19,12 @@ paths:
       operationId: createDemoRun
       summary: Start a demo run from a fixed observation dataset
       description: >
-        Scores every zone of the dataset. Submitting OracleSet to XRPL Testnet and
-        reading the value back are not implemented yet (those stages stay pending).
-        Replaying the same Idempotency-Key returns the existing run.
+        Scores every zone of the dataset and returns 202 immediately. When an Oracle
+        publisher is configured, the run then advances in the background: OracleSet is
+        submitted to XRPL Testnet (oracle-submitted) and, once validated, read back from
+        the same validated ledger (oracle-confirmed). Poll GET to follow progress.
+        Only zones with a confirmed priority are published. Replaying the same
+        Idempotency-Key returns the existing run.
       parameters:
         - name: Idempotency-Key
           in: header
@@ -206,11 +209,50 @@ components:
                 $ref: "#/components/schemas/RunStage"
               status:
                 type: string
-                enum: [done, pending]
+                enum: [done, pending, failed]
         scores:
           type: array
           items:
             $ref: "#/components/schemas/ZoneScore"
+        oracle:
+          $ref: "#/components/schemas/OracleReceipt"
+        error:
+          type: object
+          description: Present when a stage failed.
+          required: [stage, message]
+          properties:
+            stage:
+              $ref: "#/components/schemas/RunStage"
+            message:
+              type: string
+    OracleReceipt:
+      type: object
+      required: [account, documentId, txHash, lastUpdateTime]
+      properties:
+        account:
+          type: string
+          description: Publisher account (public address)
+        documentId:
+          type: integer
+        txHash:
+          type: string
+        lastUpdateTime:
+          type: integer
+          description: Unix seconds sent as LastUpdateTime
+        ledgerIndex:
+          type: integer
+          description: Validated ledger containing the transaction (set once confirmed)
+        readBack:
+          type: array
+          description: Priorities read back from the Oracle entry in that validated ledger
+          items:
+            type: object
+            required: [zoneId, priority]
+            properties:
+              zoneId:
+                $ref: "#/components/schemas/ZoneId"
+              priority:
+                type: number
     ApiError:
       type: object
       required: [error]

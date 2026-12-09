@@ -34,6 +34,20 @@ export type ZoneScore = {
 export const RUN_STAGES = ["received", "scored", "oracle-submitted", "oracle-confirmed"] as const;
 export type RunStage = (typeof RUN_STAGES)[number];
 
+/** XRPL Testnet `OracleSet` receipt. Filled in progressively as the run advances. */
+export type OracleReceipt = {
+  /** Publisher account (public address). */
+  account: string;
+  documentId: number;
+  txHash: string;
+  /** Unix seconds sent as `LastUpdateTime`. */
+  lastUpdateTime: number;
+  /** Validated ledger that contains the transaction. Set once confirmed. */
+  ledgerIndex?: number;
+  /** Priorities read back from the Oracle entry in that validated ledger. Set once confirmed. */
+  readBack?: { zoneId: ZoneId; priority: number }[];
+};
+
 export type DemoRun = {
   runId: string;
   datasetId: DatasetId;
@@ -41,8 +55,11 @@ export type DemoRun = {
   policyVersion: string;
   /** The last completed stage. */
   status: RunStage;
-  stages: { stage: RunStage; status: "done" | "pending" }[];
+  stages: { stage: RunStage; status: "done" | "pending" | "failed" }[];
   scores: ZoneScore[];
+  oracle?: OracleReceipt;
+  /** Set when a stage failed. */
+  error?: { stage: RunStage; message: string };
 };
 
 export type CreateRunRequest = { datasetId: DatasetId };

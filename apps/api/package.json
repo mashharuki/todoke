@@ -4,12 +4,13 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "tsx watch src/server.ts",
+    "dev": "tsx watch --env-file=../../.env src/server.ts",
     "build": "tsc --noEmit",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "verify:testnet": "tsx --env-file=../../.env scripts/verify-testnet-account.ts",
-    "wallet:new": "tsx --env-file=../../.env scripts/create-testnet-wallet.ts"
+    "wallet:new": "tsx --env-file=../../.env scripts/create-testnet-wallet.ts",
+    "oracle:smoke": "tsx --env-file=../../.env scripts/oracle-smoke.ts"
   },
   "dependencies": {
     "@hono/node-server": "2.1.11",

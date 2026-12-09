@@ -1,9 +1,12 @@
 import type { HealthResponse } from "@todoke/shared";
 import { Hono } from "hono";
+import type { OraclePublisher } from "./oracle/publisher";
 import { runsRoutes } from "./runs/routes";
 import { RunStore } from "./runs/store";
 
-export function createApp(store: RunStore = new RunStore()): Hono {
+export type AppDeps = { store?: RunStore; publisher?: OraclePublisher };
+
+export function createApp({ store = new RunStore(), publisher }: AppDeps = {}): Hono {
   const app = new Hono();
 
   app.get("/health", (c) => {
@@ -11,7 +14,7 @@ export function createApp(store: RunStore = new RunStore()): Hono {
     return c.json(body);
   });
 
-  app.route("/api/demo/runs", runsRoutes(store));
+  app.route("/api/demo/runs", runsRoutes(store, publisher));
 
   return app;
 }

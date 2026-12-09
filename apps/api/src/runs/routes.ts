@@ -1,6 +1,8 @@
 import type { ApiError } from "@todoke/shared";
 import { Hono } from "hono";
+import type { OraclePublisher } from "../oracle/publisher";
 import { createRun } from "./create-run";
+import { publishRun } from "./publish-run";
 import { createRunRequestSchema, describeIssue, idempotencyKeySchema } from "./schema";
 import type { RunStore } from "./store";
 
@@ -8,7 +10,7 @@ function error(code: string, message: string): ApiError {
   return { error: { code, message } };
 }
 
-export function runsRoutes(store: RunStore): Hono {
+export function runsRoutes(store: RunStore, publisher?: OraclePublisher): Hono {
   const routes = new Hono();
 
   routes.post("/", async (c) => {
@@ -53,6 +55,8 @@ export function runsRoutes(store: RunStore): Hono {
 
     const run = createRun(datasetId);
     store.save(run, key);
+    // Publish in the background; progress is visible via GET. (On Lambda this moves to Step Functions.)
+    if (publisher) void publishRun(store, publisher, run.runId);
     return c.json(run, 202);
   });
 

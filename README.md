@@ -40,6 +40,8 @@ pnpm build          # 全パッケージのビルド（web は dist/ を生成�
 pnpm check          # 上記を一括実行
 pnpm --filter @todoke/cdk synth   # CDK 合成（AWS 認証情報は不要）
 pnpm --filter @todoke/api verify:testnet   # .env の Testnet アカウントを検証（公開情報のみ出力）
+pnpm --filter @todoke/api wallet:new XRPL_ORACLE_SEED   # Testnet ウォレット作成＋Faucet＋.env 追記（シード非表示）
+pnpm --filter @todoke/api oracle:smoke      # 採点→OracleSet 送信→読み戻しを Testnet で通す
 ```
 
 ## 自動チェック（フック）
@@ -57,8 +59,7 @@ lefthook は `pnpm install` の `prepare` で自動的に入る。設定は `lef
 
 ## 次に実装する一つ目の機能
 
-**観測データの投入 → AI 抽出と原文照合 → 固定式の採点 → XRPL Testnet の `OracleSet` と確定値の読み戻し**（第1段階の先頭。詳細は [implementation-plan](docs/implementation-plan.md)）。
-まず採点の純関数と固定データセットの読み込みをテスト付きで作り、AWS・Bedrock・Testnet への接続はその後に足す。
+**AI 抽出と原文照合（Bedrock）**。観測データ投入・固定式の採点・Testnet の `OracleSet` 送信と読み戻しは実装済み。詳細は [implementation-plan](docs/implementation-plan.md)。
 
 ## 新規実装と再利用の区別
 
