@@ -13,5 +13,9 @@ export const ZONES = {
 
 export type ZoneId = keyof typeof ZONES;
 
+export * from "./dashboard";
 export * from "./oracle";
 export * from "./rlusd";
+export * from "./ticket";
+export * from "./zk";
+export * from "./zk-tree";

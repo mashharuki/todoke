@@ -1,4 +1,10 @@
 /**
+ * Settlement unit (RLUSD). Funding is split into one Escrow per unit and an Escrow can only be
+ * finished or cancelled as a whole, so the register accepts whole multiples of this unit only.
+ */
+export const SETTLEMENT_UNIT = 1;
+
+/**
  * RLUSD on XRPL Testnet.
  * Source: Ripple developer docs, "RLUSD on the XRPL"
  * https://docs.ripple.com/products/stablecoin/developer-resources/rlusd-on-the-xrpl

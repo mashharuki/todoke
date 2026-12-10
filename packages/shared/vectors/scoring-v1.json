@@ -1,0 +1,5870 @@
+{
+  "policyVersion": "demo-policy-v1",
+  "cases": [
+    {
+      "name": "Suzu: base 95 + cold bonus 2 = 97, below the upper line, basic grant",
+      "input": {
+        "shindo": "6強",
+        "outageHouseholds": 4800,
+        "terrainDamage": true,
+        "minTempC": 4.8
+      },
+      "expected": {
+        "baseTotal": 95,
+        "coldBonus": 2,
+        "priority": 97,
+        "decision": "granted:basic",
+        "missing": []
+      },
+      "kind": "anchor"
+    },
+    {
+      "name": "Wajima: base 100, no cold bonus at 5.9 °C, upper tier",
+      "input": {
+        "shindo": "7",
+        "outageHouseholds": 10000,
+        "terrainDamage": true,
+        "minTempC": 5.9
+      },
+      "expected": {
+        "baseTotal": 100,
+        "coldBonus": 0,
+        "priority": 100,
+        "decision": "granted:upper",
+        "missing": []
+      },
+      "kind": "anchor"
+    },
+    {
+      "name": "Wajima with the outage report missing: held",
+      "input": {
+        "shindo": "7",
+        "outageHouseholds": null,
+        "terrainDamage": true,
+        "minTempC": 5.9
+      },
+      "expected": {
+        "baseTotal": null,
+        "coldBonus": 0,
+        "priority": null,
+        "decision": "held",
+        "missing": ["outage"]
+      },
+      "kind": "anchor"
+    },
+    {
+      "name": "base exactly 75 is eligible",
+      "input": {
+        "shindo": "7",
+        "outageHouseholds": 0,
+        "terrainDamage": true,
+        "minTempC": 20
+      },
+      "expected": {
+        "baseTotal": 75,
+        "coldBonus": 0,
+        "priority": 75,
+        "decision": "granted:basic",
+        "missing": []
+      },
+      "kind": "anchor"
+    },
+    {
+      "name": "base 70 is below the line, even with the cold bonus",
+      "input": {
+        "shindo": "5強",
+        "outageHouseholds": 1,
+        "terrainDamage": true,
+        "minTempC": 0
+      },
+      "expected": {
+        "baseTotal": 70,
+        "coldBonus": 2,
+        "priority": 72,
+        "decision": "ineligible",
+        "missing": []
+      },
+      "kind": "anchor"
+    },
+    {
+      "name": "exactly 5.0 °C is not below the threshold: no bonus",
+      "input": {
+        "shindo": "6強",
+        "outageHouseholds": 1,
+        "terrainDamage": true,
+        "minTempC": 5
+      },
+      "expected": {
+        "baseTotal": 95,
+        "coldBonus": 0,
+        "priority": 95,
+        "decision": "granted:basic",
+        "missing": []
+      },
+      "kind": "anchor"
+    },
+    {
+      "name": "4.9 °C gets the bonus: 95 + 2 = 97",
+      "input": {
+        "shindo": "6強",
+        "outageHouseholds": 1,
+        "terrainDamage": true,
+        "minTempC": 4.9
+      },
+      "expected": {
+        "baseTotal": 95,
+        "coldBonus": 2,
+        "priority": 97,
+        "decision": "granted:basic",
+        "missing": []
+      },
+      "kind": "anchor"
+    },
+    {
+      "name": "priority is capped at 100 even with the bonus",
+      "input": {
+        "shindo": "7",
+        "outageHouseholds": 1,
+        "terrainDamage": true,
+        "minTempC": 0
+      },
+      "expected": {
+        "baseTotal": 100,
+        "coldBonus": 2,
+        "priority": 100,
+        "decision": "granted:upper",
+        "missing": []
+      },
+      "kind": "anchor"
+    },
+    {
+      "name": "terrain not surveyed (null) holds, which is not the same as no damage (false)",
+      "input": {
+        "shindo": "7",
+        "outageHouseholds": 1,
+        "terrainDamage": null,
+        "minTempC": 0
+      },
+      "expected": {
+        "baseTotal": null,
+        "coldBonus": 2,
+        "priority": null,
+        "decision": "held",
+        "missing": ["terrain"]
+      },
+      "kind": "anchor"
+    },
+    {
+      "name": "grid shindo=7 outage=null terrain=null temp=null",
+      "kind": "grid",
+      "input": {
+        "shindo": "7",
+        "outageHouseholds": null,
+        "terrainDamage": null,
+        "minTempC": null
+      },
+      "expected": {
+        "baseTotal": null,
+        "coldBonus": null,
+        "priority": null,
+        "decision": "held",
+        "missing": ["outage", "terrain"]
+      }
+    },
+    {
+      "name": "grid shindo=7 outage=null terrain=null temp=4.9",
+      "kind": "grid",
+      "input": {
+        "shindo": "7",
+        "outageHouseholds": null,
+        "terrainDamage": null,
+        "minTempC": 4.9
+      },
+      "expected": {
+        "baseTotal": null,
+        "coldBonus": 2,
+        "priority": null,
+        "decision": "held",
+        "missing": ["outage", "terrain"]
+      }
+    },
+    {
+      "name": "grid shindo=7 outage=null terrain=null temp=5",
+      "kind": "grid",
+      "input": {
+        "shindo": "7",
+        "outageHouseholds": null,
+        "terrainDamage": null,
+        "minTempC": 5
+      },
+      "expected": {
+        "baseTotal": null,
+        "coldBonus": 0,
+        "priority": null,
+        "decision": "held",
+        "missing": ["outage", "terrain"]
+      }
+    },
+    {
+      "name": "grid shindo=7 outage=null terrain=null temp=5.1",
+      "kind": "grid",
+      "input": {
+        "shindo": "7",
+        "outageHouseholds": null,
+        "terrainDamage": null,
+        "minTempC": 5.1
+      },
+      "expected": {
+        "baseTotal": null,
+        "coldBonus": 0,
+        "priority": null,
+        "decision": "held",
+        "missing": ["outage", "terrain"]
+      }
+    },
+    {
+      "name": "grid shindo=7 outage=null terrain=true temp=null",
+      "kind": "grid",
+      "input": {
+        "shindo": "7",
+        "outageHouseholds": null,
+        "terrainDamage": true,
+        "minTempC": null
+      },
+      "expected": {
+        "baseTotal": null,
+        "coldBonus": null,
+        "priority": null,
+        "decision": "held",
+        "missing": ["outage"]
+      }
+    },
+    {
+      "name": "grid shindo=7 outage=null terrain=true temp=4.9",
+      "kind": "grid",
+      "input": {
+        "shindo": "7",
+        "outageHouseholds": null,
+        "terrainDamage": true,
+        "minTempC": 4.9
+      },
+      "expected": {
+        "baseTotal": null,
+        "coldBonus": 2,
+        "priority": null,
+        "decision": "held",
+        "missing": ["outage"]
+      }
+    },
+    {
+      "name": "grid shindo=7 outage=null terrain=true temp=5",
+      "kind": "grid",
+      "input": {
+        "shindo": "7",
+        "outageHouseholds": null,
+        "terrainDamage": true,
+        "minTempC": 5
+      },
+      "expected": {
+        "baseTotal": null,
+        "coldBonus": 0,
+        "priority": null,
+        "decision": "held",
+        "missing": ["outage"]
+      }
+    },
+    {
+      "name": "grid shindo=7 outage=null terrain=true temp=5.1",
+      "kind": "grid",
+      "input": {
+        "shindo": "7",
+        "outageHouseholds": null,
+        "terrainDamage": true,
+        "minTempC": 5.1
+      },
+      "expected": {
+        "baseTotal": null,
+        "coldBonus": 0,
+        "priority": null,
+        "decision": "held",
+        "missing": ["outage"]
+      }
+    },
+    {
+      "name": "grid shindo=7 outage=null terrain=false temp=null",
+      "kind": "grid",
+      "input": {
+        "shindo": "7",
+        "outageHouseholds": null,
+        "terrainDamage": false,
+        "minTempC": null
+      },
+      "expected": {
+        "baseTotal": null,
+        "coldBonus": null,
+        "priority": null,
+        "decision": "held",
+        "missing": ["outage"]
+      }
+    },
+    {
+      "name": "grid shindo=7 outage=null terrain=false temp=4.9",
+      "kind": "grid",
+      "input": {
+        "shindo": "7",
+        "outageHouseholds": null,
+        "terrainDamage": false,
+        "minTempC": 4.9
+      },
+      "expected": {
+        "baseTotal": null,
+        "coldBonus": 2,
+        "priority": null,
+        "decision": "held",
+        "missing": ["outage"]
+      }
+    },
+    {
+      "name": "grid shindo=7 outage=null terrain=false temp=5",
+      "kind": "grid",
+      "input": {
+        "shindo": "7",
+        "outageHouseholds": null,
+        "terrainDamage": false,
+        "minTempC": 5
+      },
+      "expected": {
+        "baseTotal": null,
+        "coldBonus": 0,
+        "priority": null,
+        "decision": "held",
+        "missing": ["outage"]
+      }
+    },
+    {
+      "name": "grid shindo=7 outage=null terrain=false temp=5.1",
+      "kind": "grid",
+      "input": {
+        "shindo": "7",
+        "outageHouseholds": null,
+        "terrainDamage": false,
+        "minTempC": 5.1
+      },
+      "expected": {
+        "baseTotal": null,
+        "coldBonus": 0,
+        "priority": null,
+        "decision": "held",
+        "missing": ["outage"]
+      }
+    },
+    {
+      "name": "grid shindo=7 outage=0 terrain=null temp=null",
+      "kind": "grid",
+      "input": {
+        "shindo": "7",
+        "outageHouseholds": 0,
+        "terrainDamage": null,
+        "minTempC": null
+      },
+      "expected": {
+        "baseTotal": null,
+        "coldBonus": null,
+        "priority": null,
+        "decision": "held",
+        "missing": ["terrain"]
+      }
+    },
+    {
+      "name": "grid shindo=7 outage=0 terrain=null temp=4.9",
+      "kind": "grid",
+      "input": {
+        "shindo": "7",
+        "outageHouseholds": 0,
+        "terrainDamage": null,
+        "minTempC": 4.9
+      },
+      "expected": {
+        "baseTotal": null,
+        "coldBonus": 2,
+        "priority": null,
+        "decision": "held",
+        "missing": ["terrain"]
+      }
+    },
+    {
+      "name": "grid shindo=7 outage=0 terrain=null temp=5",
+      "kind": "grid",
+      "input": {
+        "shindo": "7",
+        "outageHouseholds": 0,
+        "terrainDamage": null,
+        "minTempC": 5
+      },
+      "expected": {
+        "baseTotal": null,
+        "coldBonus": 0,
+        "priority": null,
+        "decision": "held",
+        "missing": ["terrain"]
+      }
+    },
+    {
+      "name": "grid shindo=7 outage=0 terrain=null temp=5.1",
+      "kind": "grid",
+      "input": {
+        "shindo": "7",
+        "outageHouseholds": 0,
+        "terrainDamage": null,
+        "minTempC": 5.1
+      },
+      "expected": {
+        "baseTotal": null,
+        "coldBonus": 0,
+        "priority": null,
+        "decision": "held",
+        "missing": ["terrain"]
+      }
+    },
+    {
+      "name": "grid shindo=7 outage=0 terrain=true temp=null",
+      "kind": "grid",
+      "input": {
+        "shindo": "7",
+        "outageHouseholds": 0,
+        "terrainDamage": true,
+        "minTempC": null
+      },
+      "expected": {
+        "baseTotal": 75,
+        "coldBonus": null,
+        "priority": null,
+        "decision": "granted:basic",
+        "missing": []
+      }
+    },
+    {
+      "name": "grid shindo=7 outage=0 terrain=true temp=4.9",
+      "kind": "grid",
+      "input": {
+        "shindo": "7",
+        "outageHouseholds": 0,
+        "terrainDamage": true,
+        "minTempC": 4.9
+      },
+      "expected": {
+        "baseTotal": 75,
+        "coldBonus": 2,
+        "priority": 77,
+        "decision": "granted:basic",
+        "missing": []
+      }
+    },
+    {
+      "name": "grid shindo=7 outage=0 terrain=true temp=5",
+      "kind": "grid",
+      "input": {
+        "shindo": "7",
+        "outageHouseholds": 0,
+        "terrainDamage": true,
+        "minTempC": 5
+      },
+      "expected": {
+        "baseTotal": 75,
+        "coldBonus": 0,
+        "priority": 75,
+        "decision": "granted:basic",
+        "missing": []
+      }
+    },
+    {
+      "name": "grid shindo=7 outage=0 terrain=true temp=5.1",
+      "kind": "grid",
+      "input": {
+        "shindo": "7",
+        "outageHouseholds": 0,
+        "terrainDamage": true,
+        "minTempC": 5.1
+      },
+      "expected": {
+        "baseTotal": 75,
+        "coldBonus": 0,
+        "priority": 75,
+        "decision": "granted:basic",
+        "missing": []
+      }
+    },
+    {
+      "name": "grid shindo=7 outage=0 terrain=false temp=null",
+      "kind": "grid",
+      "input": {
+        "shindo": "7",
+        "outageHouseholds": 0,
+        "terrainDamage": false,
+        "minTempC": null
+      },
+      "expected": {
+        "baseTotal": 60,
+        "coldBonus": null,
+        "priority": null,
+        "decision": "ineligible",
+        "missing": []
+      }
+    },
+    {
+      "name": "grid shindo=7 outage=0 terrain=false temp=4.9",
+      "kind": "grid",
+      "input": {
+        "shindo": "7",
+        "outageHouseholds": 0,
+        "terrainDamage": false,
+        "minTempC": 4.9
+      },
+      "expected": {
+        "baseTotal": 60,
+        "coldBonus": 2,
+        "priority": 62,
+        "decision": "ineligible",
+        "missing": []
+      }
+    },
+    {
+      "name": "grid shindo=7 outage=0 terrain=false temp=5",
+      "kind": "grid",
+      "input": {
+        "shindo": "7",
+        "outageHouseholds": 0,
+        "terrainDamage": false,
+        "minTempC": 5
+      },
+      "expected": {
+        "baseTotal": 60,
+        "coldBonus": 0,
+        "priority": 60,
+        "decision": "ineligible",
+        "missing": []
+      }
+    },
+    {
+      "name": "grid shindo=7 outage=0 terrain=false temp=5.1",
+      "kind": "grid",
+      "input": {
+        "shindo": "7",
+        "outageHouseholds": 0,
+        "terrainDamage": false,
+        "minTempC": 5.1
+      },
+      "expected": {
+        "baseTotal": 60,
+        "coldBonus": 0,
+        "priority": 60,
+        "decision": "ineligible",
+        "missing": []
+      }
+    },
+    {
+      "name": "grid shindo=7 outage=1 terrain=null temp=null",
+      "kind": "grid",
+      "input": {
+        "shindo": "7",
+        "outageHouseholds": 1,
+        "terrainDamage": null,
+        "minTempC": null
+      },
+      "expected": {
+        "baseTotal": null,
+        "coldBonus": null,
+        "priority": null,
+        "decision": "held",
+        "missing": ["terrain"]
+      }
+    },
+    {
+      "name": "grid shindo=7 outage=1 terrain=null temp=4.9",
+      "kind": "grid",
+      "input": {
+        "shindo": "7",
+        "outageHouseholds": 1,
+        "terrainDamage": null,
+        "minTempC": 4.9
+      },
+      "expected": {
+        "baseTotal": null,
+        "coldBonus": 2,
+        "priority": null,
+        "decision": "held",
+        "missing": ["terrain"]
+      }
+    },
+    {
+      "name": "grid shindo=7 outage=1 terrain=null temp=5",
+      "kind": "grid",
+      "input": {
+        "shindo": "7",
+        "outageHouseholds": 1,
+        "terrainDamage": null,
+        "minTempC": 5
+      },
+      "expected": {
+        "baseTotal": null,
+        "coldBonus": 0,
+        "priority": null,
+        "decision": "held",
+        "missing": ["terrain"]
+      }
+    },
+    {
+      "name": "grid shindo=7 outage=1 terrain=null temp=5.1",
+      "kind": "grid",
+      "input": {
+        "shindo": "7",
+        "outageHouseholds": 1,
+        "terrainDamage": null,
+        "minTempC": 5.1
+      },
+      "expected": {
+        "baseTotal": null,
+        "coldBonus": 0,
+        "priority": null,
+        "decision": "held",
+        "missing": ["terrain"]
+      }
+    },
+    {
+      "name": "grid shindo=7 outage=1 terrain=true temp=null",
+      "kind": "grid",
+      "input": {
+        "shindo": "7",
+        "outageHouseholds": 1,
+        "terrainDamage": true,
+        "minTempC": null
+      },
+      "expected": {
+        "baseTotal": 100,
+        "coldBonus": null,
+        "priority": null,
+        "decision": "granted:upper",
+        "missing": []
+      }
+    },
+    {
+      "name": "grid shindo=7 outage=1 terrain=true temp=4.9",
+      "kind": "grid",
+      "input": {
+        "shindo": "7",
+        "outageHouseholds": 1,
+        "terrainDamage": true,
+        "minTempC": 4.9
+      },
+      "expected": {
+        "baseTotal": 100,
+        "coldBonus": 2,
+        "priority": 100,
+        "decision": "granted:upper",
+        "missing": []
+      }
+    },
+    {
+      "name": "grid shindo=7 outage=1 terrain=true temp=5",
+      "kind": "grid",
+      "input": {
+        "shindo": "7",
+        "outageHouseholds": 1,
+        "terrainDamage": true,
+        "minTempC": 5
+      },
+      "expected": {
+        "baseTotal": 100,
+        "coldBonus": 0,
+        "priority": 100,
+        "decision": "granted:upper",
+        "missing": []
+      }
+    },
+    {
+      "name": "grid shindo=7 outage=1 terrain=true temp=5.1",
+      "kind": "grid",
+      "input": {
+        "shindo": "7",
+        "outageHouseholds": 1,
+        "terrainDamage": true,
+        "minTempC": 5.1
+      },
+      "expected": {
+        "baseTotal": 100,
+        "coldBonus": 0,
+        "priority": 100,
+        "decision": "granted:upper",
+        "missing": []
+      }
+    },
+    {
+      "name": "grid shindo=7 outage=1 terrain=false temp=null",
+      "kind": "grid",
+      "input": {
+        "shindo": "7",
+        "outageHouseholds": 1,
+        "terrainDamage": false,
+        "minTempC": null
+      },
+      "expected": {
+        "baseTotal": 85,
+        "coldBonus": null,
+        "priority": null,
+        "decision": "granted:basic",
+        "missing": []
+      }
+    },
+    {
+      "name": "grid shindo=7 outage=1 terrain=false temp=4.9",
+      "kind": "grid",
+      "input": {
+        "shindo": "7",
+        "outageHouseholds": 1,
+        "terrainDamage": false,
+        "minTempC": 4.9
+      },
+      "expected": {
+        "baseTotal": 85,
+        "coldBonus": 2,
+        "priority": 87,
+        "decision": "granted:basic",
+        "missing": []
+      }
+    },
+    {
+      "name": "grid shindo=7 outage=1 terrain=false temp=5",
+      "kind": "grid",
+      "input": {
+        "shindo": "7",
+        "outageHouseholds": 1,
+        "terrainDamage": false,
+        "minTempC": 5
+      },
+      "expected": {
+        "baseTotal": 85,
+        "coldBonus": 0,
+        "priority": 85,
+        "decision": "granted:basic",
+        "missing": []
+      }
+    },
+    {
+      "name": "grid shindo=7 outage=1 terrain=false temp=5.1",
+      "kind": "grid",
+      "input": {
+        "shindo": "7",
+        "outageHouseholds": 1,
+        "terrainDamage": false,
+        "minTempC": 5.1
+      },
+      "expected": {
+        "baseTotal": 85,
+        "coldBonus": 0,
+        "priority": 85,
+        "decision": "granted:basic",
+        "missing": []
+      }
+    },
+    {
+      "name": "grid shindo=7 outage=4800 terrain=null temp=null",
+      "kind": "grid",
+      "input": {
+        "shindo": "7",
+        "outageHouseholds": 4800,
+        "terrainDamage": null,
+        "minTempC": null
+      },
+      "expected": {
+        "baseTotal": null,
+        "coldBonus": null,
+        "priority": null,
+        "decision": "held",
+        "missing": ["terrain"]
+      }
+    },
+    {
+      "name": "grid shindo=7 outage=4800 terrain=null temp=4.9",
+      "kind": "grid",
+      "input": {
+        "shindo": "7",
+        "outageHouseholds": 4800,
+        "terrainDamage": null,
+        "minTempC": 4.9
+      },
+      "expected": {
+        "baseTotal": null,
+        "coldBonus": 2,
+        "priority": null,
+        "decision": "held",
+        "missing": ["terrain"]
+      }
+    },
+    {
+      "name": "grid shindo=7 outage=4800 terrain=null temp=5",
+      "kind": "grid",
+      "input": {
+        "shindo": "7",
+        "outageHouseholds": 4800,
+        "terrainDamage": null,
+        "minTempC": 5
+      },
+      "expected": {
+        "baseTotal": null,
+        "coldBonus": 0,
+        "priority": null,
+        "decision": "held",
+        "missing": ["terrain"]
+      }
+    },
+    {
+      "name": "grid shindo=7 outage=4800 terrain=null temp=5.1",
+      "kind": "grid",
+      "input": {
+        "shindo": "7",
+        "outageHouseholds": 4800,
+        "terrainDamage": null,
+        "minTempC": 5.1
+      },
+      "expected": {
+        "baseTotal": null,
+        "coldBonus": 0,
+        "priority": null,
+        "decision": "held",
+        "missing": ["terrain"]
+      }
+    },
+    {
+      "name": "grid shindo=7 outage=4800 terrain=true temp=null",
+      "kind": "grid",
+      "input": {
+        "shindo": "7",
+        "outageHouseholds": 4800,
+        "terrainDamage": true,
+        "minTempC": null
+      },
+      "expected": {
+        "baseTotal": 100,
+        "coldBonus": null,
+        "priority": null,
+        "decision": "granted:upper",
+        "missing": []
+      }
+    },
+    {
+      "name": "grid shindo=7 outage=4800 terrain=true temp=4.9",
+      "kind": "grid",
+      "input": {
+        "shindo": "7",
+        "outageHouseholds": 4800,
+        "terrainDamage": true,
+        "minTempC": 4.9
+      },
+      "expected": {
+        "baseTotal": 100,
+        "coldBonus": 2,
+        "priority": 100,
+        "decision": "granted:upper",
+        "missing": []
+      }
+    },
+    {
+      "name": "grid shindo=7 outage=4800 terrain=true temp=5",
+      "kind": "grid",
+      "input": {
+        "shindo": "7",
+        "outageHouseholds": 4800,
+        "terrainDamage": true,
+        "minTempC": 5
+      },
+      "expected": {
+        "baseTotal": 100,
+        "coldBonus": 0,
+        "priority": 100,
+        "decision": "granted:upper",
+        "missing": []
+      }
+    },
+    {
+      "name": "grid shindo=7 outage=4800 terrain=true temp=5.1",
+      "kind": "grid",
+      "input": {
+        "shindo": "7",
+        "outageHouseholds": 4800,
+        "terrainDamage": true,
+        "minTempC": 5.1
+      },
+      "expected": {
+        "baseTotal": 100,
+        "coldBonus": 0,
+        "priority": 100,
+        "decision": "granted:upper",
+        "missing": []
+      }
+    },
+    {
+      "name": "grid shindo=7 outage=4800 terrain=false temp=null",
+      "kind": "grid",
+      "input": {
+        "shindo": "7",
+        "outageHouseholds": 4800,
+        "terrainDamage": false,
+        "minTempC": null
+      },
+      "expected": {
+        "baseTotal": 85,
+        "coldBonus": null,
+        "priority": null,
+        "decision": "granted:basic",
+        "missing": []
+      }
+    },
+    {
+      "name": "grid shindo=7 outage=4800 terrain=false temp=4.9",
+      "kind": "grid",
+      "input": {
+        "shindo": "7",
+        "outageHouseholds": 4800,
+        "terrainDamage": false,
+        "minTempC": 4.9
+      },
+      "expected": {
+        "baseTotal": 85,
+        "coldBonus": 2,
+        "priority": 87,
+        "decision": "granted:basic",
+        "missing": []
+      }
+    },
+    {
+      "name": "grid shindo=7 outage=4800 terrain=false temp=5",
+      "kind": "grid",
+      "input": {
+        "shindo": "7",
+        "outageHouseholds": 4800,
+        "terrainDamage": false,
+        "minTempC": 5
+      },
+      "expected": {
+        "baseTotal": 85,
+        "coldBonus": 0,
+        "priority": 85,
+        "decision": "granted:basic",
+        "missing": []
+      }
+    },
+    {
+      "name": "grid shindo=7 outage=4800 terrain=false temp=5.1",
+      "kind": "grid",
+      "input": {
+        "shindo": "7",
+        "outageHouseholds": 4800,
+        "terrainDamage": false,
+        "minTempC": 5.1
+      },
+      "expected": {
+        "baseTotal": 85,
+        "coldBonus": 0,
+        "priority": 85,
+        "decision": "granted:basic",
+        "missing": []
+      }
+    },
+    {
+      "name": "grid shindo=6強 outage=null terrain=null temp=null",
+      "kind": "grid",
+      "input": {
+        "shindo": "6強",
+        "outageHouseholds": null,
+        "terrainDamage": null,
+        "minTempC": null
+      },
+      "expected": {
+        "baseTotal": null,
+        "coldBonus": null,
+        "priority": null,
+        "decision": "held",
+        "missing": ["outage", "terrain"]
+      }
+    },
+    {
+      "name": "grid shindo=6強 outage=null terrain=null temp=4.9",
+      "kind": "grid",
+      "input": {
+        "shindo": "6強",
+        "outageHouseholds": null,
+        "terrainDamage": null,
+        "minTempC": 4.9
+      },
+      "expected": {
+        "baseTotal": null,
+        "coldBonus": 2,
+        "priority": null,
+        "decision": "held",
+        "missing": ["outage", "terrain"]
+      }
+    },
+    {
+      "name": "grid shindo=6強 outage=null terrain=null temp=5",
+      "kind": "grid",
+      "input": {
+        "shindo": "6強",
+        "outageHouseholds": null,
+        "terrainDamage": null,
+        "minTempC": 5
+      },
+      "expected": {
+        "baseTotal": null,
+        "coldBonus": 0,
+        "priority": null,
+        "decision": "held",
+        "missing": ["outage", "terrain"]
+      }
+    },
+    {
+      "name": "grid shindo=6強 outage=null terrain=null temp=5.1",
+      "kind": "grid",
+      "input": {
+        "shindo": "6強",
+        "outageHouseholds": null,
+        "terrainDamage": null,
+        "minTempC": 5.1
+      },
+      "expected": {
+        "baseTotal": null,
+        "coldBonus": 0,
+        "priority": null,
+        "decision": "held",
+        "missing": ["outage", "terrain"]
+      }
+    },
+    {
+      "name": "grid shindo=6強 outage=null terrain=true temp=null",
+      "kind": "grid",
+      "input": {
+        "shindo": "6強",
+        "outageHouseholds": null,
+        "terrainDamage": true,
+        "minTempC": null
+      },
+      "expected": {
+        "baseTotal": null,
+        "coldBonus": null,
+        "priority": null,
+        "decision": "held",
+        "missing": ["outage"]
+      }
+    },
+    {
+      "name": "grid shindo=6強 outage=null terrain=true temp=4.9",
+      "kind": "grid",
+      "input": {
+        "shindo": "6強",
+        "outageHouseholds": null,
+        "terrainDamage": true,
+        "minTempC": 4.9
+      },
+      "expected": {
+        "baseTotal": null,
+        "coldBonus": 2,
+        "priority": null,
+        "decision": "held",
+        "missing": ["outage"]
+      }
+    },
+    {
+      "name": "grid shindo=6強 outage=null terrain=true temp=5",
+      "kind": "grid",
+      "input": {
+        "shindo": "6強",
+        "outageHouseholds": null,
+        "terrainDamage": true,
+        "minTempC": 5
+      },
+      "expected": {
+        "baseTotal": null,
+        "coldBonus": 0,
+        "priority": null,
+        "decision": "held",
+        "missing": ["outage"]
+      }
+    },
+    {
+      "name": "grid shindo=6強 outage=null terrain=true temp=5.1",
+      "kind": "grid",
+      "input": {
+        "shindo": "6強",
+        "outageHouseholds": null,
+        "terrainDamage": true,
+        "minTempC": 5.1
+      },
+      "expected": {
+        "baseTotal": null,
+        "coldBonus": 0,
+        "priority": null,
+        "decision": "held",
+        "missing": ["outage"]
+      }
+    },
+    {
+      "name": "grid shindo=6強 outage=null terrain=false temp=null",
+      "kind": "grid",
+      "input": {
+        "shindo": "6強",
+        "outageHouseholds": null,
+        "terrainDamage": false,
+        "minTempC": null
+      },
+      "expected": {
+        "baseTotal": null,
+        "coldBonus": null,
+        "priority": null,
+        "decision": "held",
+        "missing": ["outage"]
+      }
+    },
+    {
+      "name": "grid shindo=6強 outage=null terrain=false temp=4.9",
+      "kind": "grid",
+      "input": {
+        "shindo": "6強",
+        "outageHouseholds": null,
+        "terrainDamage": false,
+        "minTempC": 4.9
+      },
+      "expected": {
+        "baseTotal": null,
+        "coldBonus": 2,
+        "priority": null,
+        "decision": "held",
+        "missing": ["outage"]
+      }
+    },
+    {
+      "name": "grid shindo=6強 outage=null terrain=false temp=5",
+      "kind": "grid",
+      "input": {
+        "shindo": "6強",
+        "outageHouseholds": null,
+        "terrainDamage": false,
+        "minTempC": 5
+      },
+      "expected": {
+        "baseTotal": null,
+        "coldBonus": 0,
+        "priority": null,
+        "decision": "held",
+        "missing": ["outage"]
+      }
+    },
+    {
+      "name": "grid shindo=6強 outage=null terrain=false temp=5.1",
+      "kind": "grid",
+      "input": {
+        "shindo": "6強",
+        "outageHouseholds": null,
+        "terrainDamage": false,
+        "minTempC": 5.1
+      },
+      "expected": {
+        "baseTotal": null,
+        "coldBonus": 0,
+        "priority": null,
+        "decision": "held",
+        "missing": ["outage"]
+      }
+    },
+    {
+      "name": "grid shindo=6強 outage=0 terrain=null temp=null",
+      "kind": "grid",
+      "input": {
+        "shindo": "6強",
+        "outageHouseholds": 0,
+        "terrainDamage": null,
+        "minTempC": null
+      },
+      "expected": {
+        "baseTotal": null,
+        "coldBonus": null,
+        "priority": null,
+        "decision": "held",
+        "missing": ["terrain"]
+      }
+    },
+    {
+      "name": "grid shindo=6強 outage=0 terrain=null temp=4.9",
+      "kind": "grid",
+      "input": {
+        "shindo": "6強",
+        "outageHouseholds": 0,
+        "terrainDamage": null,
+        "minTempC": 4.9
+      },
+      "expected": {
+        "baseTotal": null,
+        "coldBonus": 2,
+        "priority": null,
+        "decision": "held",
+        "missing": ["terrain"]
+      }
+    },
+    {
+      "name": "grid shindo=6強 outage=0 terrain=null temp=5",
+      "kind": "grid",
+      "input": {
+        "shindo": "6強",
+        "outageHouseholds": 0,
+        "terrainDamage": null,
+        "minTempC": 5
+      },
+      "expected": {
+        "baseTotal": null,
+        "coldBonus": 0,
+        "priority": null,
+        "decision": "held",
+        "missing": ["terrain"]
+      }
+    },
+    {
+      "name": "grid shindo=6強 outage=0 terrain=null temp=5.1",
+      "kind": "grid",
+      "input": {
+        "shindo": "6強",
+        "outageHouseholds": 0,
+        "terrainDamage": null,
+        "minTempC": 5.1
+      },
+      "expected": {
+        "baseTotal": null,
+        "coldBonus": 0,
+        "priority": null,
+        "decision": "held",
+        "missing": ["terrain"]
+      }
+    },
+    {
+      "name": "grid shindo=6強 outage=0 terrain=true temp=null",
+      "kind": "grid",
+      "input": {
+        "shindo": "6強",
+        "outageHouseholds": 0,
+        "terrainDamage": true,
+        "minTempC": null
+      },
+      "expected": {
+        "baseTotal": 70,
+        "coldBonus": null,
+        "priority": null,
+        "decision": "ineligible",
+        "missing": []
+      }
+    },
+    {
+      "name": "grid shindo=6強 outage=0 terrain=true temp=4.9",
+      "kind": "grid",
+      "input": {
+        "shindo": "6強",
+        "outageHouseholds": 0,
+        "terrainDamage": true,
+        "minTempC": 4.9
+      },
+      "expected": {
+        "baseTotal": 70,
+        "coldBonus": 2,
+        "priority": 72,
+        "decision": "ineligible",
+        "missing": []
+      }
+    },
+    {
+      "name": "grid shindo=6強 outage=0 terrain=true temp=5",
+      "kind": "grid",
+      "input": {
+        "shindo": "6強",
+        "outageHouseholds": 0,
+        "terrainDamage": true,
+        "minTempC": 5
+      },
+      "expected": {
+        "baseTotal": 70,
+        "coldBonus": 0,
+        "priority": 70,
+        "decision": "ineligible",
+        "missing": []
+      }
+    },
+    {
+      "name": "grid shindo=6強 outage=0 terrain=true temp=5.1",
+      "kind": "grid",
+      "input": {
+        "shindo": "6強",
+        "outageHouseholds": 0,
+        "terrainDamage": true,
+        "minTempC": 5.1
+      },
+      "expected": {
+        "baseTotal": 70,
+        "coldBonus": 0,
+        "priority": 70,
+        "decision": "ineligible",
+        "missing": []
+      }
+    },
+    {
+      "name": "grid shindo=6強 outage=0 terrain=false temp=null",
+      "kind": "grid",
+      "input": {
+        "shindo": "6強",
+        "outageHouseholds": 0,
+        "terrainDamage": false,
+        "minTempC": null
+      },
+      "expected": {
+        "baseTotal": 55,
+        "coldBonus": null,
+        "priority": null,
+        "decision": "ineligible",
+        "missing": []
+      }
+    },
+    {
+      "name": "grid shindo=6強 outage=0 terrain=false temp=4.9",
+      "kind": "grid",
+      "input": {
+        "shindo": "6強",
+        "outageHouseholds": 0,
+        "terrainDamage": false,
+        "minTempC": 4.9
+      },
+      "expected": {
+        "baseTotal": 55,
+        "coldBonus": 2,
+        "priority": 57,
+        "decision": "ineligible",
+        "missing": []
+      }
+    },
+    {
+      "name": "grid shindo=6強 outage=0 terrain=false temp=5",
+      "kind": "grid",
+      "input": {
+        "shindo": "6強",
+        "outageHouseholds": 0,
+        "terrainDamage": false,
+        "minTempC": 5
+      },
+      "expected": {
+        "baseTotal": 55,
+        "coldBonus": 0,
+        "priority": 55,
+        "decision": "ineligible",
+        "missing": []
+      }
+    },
+    {
+      "name": "grid shindo=6強 outage=0 terrain=false temp=5.1",
+      "kind": "grid",
+      "input": {
+        "shindo": "6強",
+        "outageHouseholds": 0,
+        "terrainDamage": false,
+        "minTempC": 5.1
+      },
+      "expected": {
+        "baseTotal": 55,
+        "coldBonus": 0,
+        "priority": 55,
+        "decision": "ineligible",
+        "missing": []
+      }
+    },
+    {
+      "name": "grid shindo=6強 outage=1 terrain=null temp=null",
+      "kind": "grid",
+      "input": {
+        "shindo": "6強",
+        "outageHouseholds": 1,
+        "terrainDamage": null,
+        "minTempC": null
+      },
+      "expected": {
+        "baseTotal": null,
+        "coldBonus": null,
+        "priority": null,
+        "decision": "held",
+        "missing": ["terrain"]
+      }
+    },
+    {
+      "name": "grid shindo=6強 outage=1 terrain=null temp=4.9",
+      "kind": "grid",
+      "input": {
+        "shindo": "6強",
+        "outageHouseholds": 1,
+        "terrainDamage": null,
+        "minTempC": 4.9
+      },
+      "expected": {
+        "baseTotal": null,
+        "coldBonus": 2,
+        "priority": null,
+        "decision": "held",
+        "missing": ["terrain"]
+      }
+    },
+    {
+      "name": "grid shindo=6強 outage=1 terrain=null temp=5",
+      "kind": "grid",
+      "input": {
+        "shindo": "6強",
+        "outageHouseholds": 1,
+        "terrainDamage": null,
+        "minTempC": 5
+      },
+      "expected": {
+        "baseTotal": null,
+        "coldBonus": 0,
+        "priority": null,
+        "decision": "held",
+        "missing": ["terrain"]
+      }
+    },
+    {
+      "name": "grid shindo=6強 outage=1 terrain=null temp=5.1",
+      "kind": "grid",
+      "input": {
+        "shindo": "6強",
+        "outageHouseholds": 1,
+        "terrainDamage": null,
+        "minTempC": 5.1
+      },
+      "expected": {
+        "baseTotal": null,
+        "coldBonus": 0,
+        "priority": null,
+        "decision": "held",
+        "missing": ["terrain"]
+      }
+    },
+    {
+      "name": "grid shindo=6強 outage=1 terrain=true temp=null",
+      "kind": "grid",
+      "input": {
+        "shindo": "6強",
+        "outageHouseholds": 1,
+        "terrainDamage": true,
+        "minTempC": null
+      },
+      "expected": {
+        "baseTotal": 95,
+        "coldBonus": null,
+        "priority": null,
+        "decision": "granted:basic",
+        "missing": []
+      }
+    },
+    {
+      "name": "grid shindo=6強 outage=1 terrain=true temp=4.9",
+      "kind": "grid",
+      "input": {
+        "shindo": "6強",
+        "outageHouseholds": 1,
+        "terrainDamage": true,
+        "minTempC": 4.9
+      },
+      "expected": {
+        "baseTotal": 95,
+        "coldBonus": 2,
+        "priority": 97,
+        "decision": "granted:basic",
+        "missing": []
+      }
+    },
+    {
+      "name": "grid shindo=6強 outage=1 terrain=true temp=5",
+      "kind": "grid",
+      "input": {
+        "shindo": "6強",
+        "outageHouseholds": 1,
+        "terrainDamage": true,
+        "minTempC": 5
+      },
+      "expected": {
+        "baseTotal": 95,
+        "coldBonus": 0,
+        "priority": 95,
+        "decision": "granted:basic",
+        "missing": []
+      }
+    },
+    {
+      "name": "grid shindo=6強 outage=1 terrain=true temp=5.1",
+      "kind": "grid",
+      "input": {
+        "shindo": "6強",
+        "outageHouseholds": 1,
+        "terrainDamage": true,
+        "minTempC": 5.1
+      },
+      "expected": {
+        "baseTotal": 95,
+        "coldBonus": 0,
+        "priority": 95,
+        "decision": "granted:basic",
+        "missing": []
+      }
+    },
+    {
+      "name": "grid shindo=6強 outage=1 terrain=false temp=null",
+      "kind": "grid",
+      "input": {
+        "shindo": "6強",
+        "outageHouseholds": 1,
+        "terrainDamage": false,
+        "minTempC": null
+      },
+      "expected": {
+        "baseTotal": 80,
+        "coldBonus": null,
+        "priority": null,
+        "decision": "granted:basic",
+        "missing": []
+      }
+    },
+    {
+      "name": "grid shindo=6強 outage=1 terrain=false temp=4.9",
+      "kind": "grid",
+      "input": {
+        "shindo": "6強",
+        "outageHouseholds": 1,
+        "terrainDamage": false,
+        "minTempC": 4.9
+      },
+      "expected": {
+        "baseTotal": 80,
+        "coldBonus": 2,
+        "priority": 82,
+        "decision": "granted:basic",
+        "missing": []
+      }
+    },
+    {
+      "name": "grid shindo=6強 outage=1 terrain=false temp=5",
+      "kind": "grid",
+      "input": {
+        "shindo": "6強",
+        "outageHouseholds": 1,
+        "terrainDamage": false,
+        "minTempC": 5
+      },
+      "expected": {
+        "baseTotal": 80,
+        "coldBonus": 0,
+        "priority": 80,
+        "decision": "granted:basic",
+        "missing": []
+      }
+    },
+    {
+      "name": "grid shindo=6強 outage=1 terrain=false temp=5.1",
+      "kind": "grid",
+      "input": {
+        "shindo": "6強",
+        "outageHouseholds": 1,
+        "terrainDamage": false,
+        "minTempC": 5.1
+      },
+      "expected": {
+        "baseTotal": 80,
+        "coldBonus": 0,
+        "priority": 80,
+        "decision": "granted:basic",
+        "missing": []
+      }
+    },
+    {
+      "name": "grid shindo=6強 outage=4800 terrain=null temp=null",
+      "kind": "grid",
+      "input": {
+        "shindo": "6強",
+        "outageHouseholds": 4800,
+        "terrainDamage": null,
+        "minTempC": null
+      },
+      "expected": {
+        "baseTotal": null,
+        "coldBonus": null,
+        "priority": null,
+        "decision": "held",
+        "missing": ["terrain"]
+      }
+    },
+    {
+      "name": "grid shindo=6強 outage=4800 terrain=null temp=4.9",
+      "kind": "grid",
+      "input": {
+        "shindo": "6強",
+        "outageHouseholds": 4800,
+        "terrainDamage": null,
+        "minTempC": 4.9
+      },
+      "expected": {
+        "baseTotal": null,
+        "coldBonus": 2,
+        "priority": null,
+        "decision": "held",
+        "missing": ["terrain"]
+      }
+    },
+    {
+      "name": "grid shindo=6強 outage=4800 terrain=null temp=5",
+      "kind": "grid",
+      "input": {
+        "shindo": "6強",
+        "outageHouseholds": 4800,
+        "terrainDamage": null,
+        "minTempC": 5
+      },
+      "expected": {
+        "baseTotal": null,
+        "coldBonus": 0,
+        "priority": null,
+        "decision": "held",
+        "missing": ["terrain"]
+      }
+    },
+    {
+      "name": "grid shindo=6強 outage=4800 terrain=null temp=5.1",
+      "kind": "grid",
+      "input": {
+        "shindo": "6強",
+        "outageHouseholds": 4800,
+        "terrainDamage": null,
+        "minTempC": 5.1
+      },
+      "expected": {
+        "baseTotal": null,
+        "coldBonus": 0,
+        "priority": null,
+        "decision": "held",
+        "missing": ["terrain"]
+      }
+    },
+    {
+      "name": "grid shindo=6強 outage=4800 terrain=true temp=null",
+      "kind": "grid",
+      "input": {
+        "shindo": "6強",
+        "outageHouseholds": 4800,
+        "terrainDamage": true,
+        "minTempC": null
+      },
+      "expected": {
+        "baseTotal": 95,
+        "coldBonus": null,
+        "priority": null,
+        "decision": "granted:basic",
+        "missing": []
+      }
+    },
+    {
+      "name": "grid shindo=6強 outage=4800 terrain=true temp=4.9",
+      "kind": "grid",
+      "input": {
+        "shindo": "6強",
+        "outageHouseholds": 4800,
+        "terrainDamage": true,
+        "minTempC": 4.9
+      },
+      "expected": {
+        "baseTotal": 95,
+        "coldBonus": 2,
+        "priority": 97,
+        "decision": "granted:basic",
+        "missing": []
+      }
+    },
+    {
+      "name": "grid shindo=6強 outage=4800 terrain=true temp=5",
+      "kind": "grid",
+      "input": {
+        "shindo": "6強",
+        "outageHouseholds": 4800,
+        "terrainDamage": true,
+        "minTempC": 5
+      },
+      "expected": {
+        "baseTotal": 95,
+        "coldBonus": 0,
+        "priority": 95,
+        "decision": "granted:basic",
+        "missing": []
+      }
+    },
+    {
+      "name": "grid shindo=6強 outage=4800 terrain=true temp=5.1",
+      "kind": "grid",
+      "input": {
+        "shindo": "6強",
+        "outageHouseholds": 4800,
+        "terrainDamage": true,
+        "minTempC": 5.1
+      },
+      "expected": {
+        "baseTotal": 95,
+        "coldBonus": 0,
+        "priority": 95,
+        "decision": "granted:basic",
+        "missing": []
+      }
+    },
+    {
+      "name": "grid shindo=6強 outage=4800 terrain=false temp=null",
+      "kind": "grid",
+      "input": {
+        "shindo": "6強",
+        "outageHouseholds": 4800,
+        "terrainDamage": false,
+        "minTempC": null
+      },
+      "expected": {
+        "baseTotal": 80,
+        "coldBonus": null,
+        "priority": null,
+        "decision": "granted:basic",
+        "missing": []
+      }
+    },
+    {
+      "name": "grid shindo=6強 outage=4800 terrain=false temp=4.9",
+      "kind": "grid",
+      "input": {
+        "shindo": "6強",
+        "outageHouseholds": 4800,
+        "terrainDamage": false,
+        "minTempC": 4.9
+      },
+      "expected": {
+        "baseTotal": 80,
+        "coldBonus": 2,
+        "priority": 82,
+        "decision": "granted:basic",
+        "missing": []
+      }
+    },
+    {
+      "name": "grid shindo=6強 outage=4800 terrain=false temp=5",
+      "kind": "grid",
+      "input": {
+        "shindo": "6強",
+        "outageHouseholds": 4800,
+        "terrainDamage": false,
+        "minTempC": 5
+      },
+      "expected": {
+        "baseTotal": 80,
+        "coldBonus": 0,
+        "priority": 80,
+        "decision": "granted:basic",
+        "missing": []
+      }
+    },
+    {
+      "name": "grid shindo=6強 outage=4800 terrain=false temp=5.1",
+      "kind": "grid",
+      "input": {
+        "shindo": "6強",
+        "outageHouseholds": 4800,
+        "terrainDamage": false,
+        "minTempC": 5.1
+      },
+      "expected": {
+        "baseTotal": 80,
+        "coldBonus": 0,
+        "priority": 80,
+        "decision": "granted:basic",
+        "missing": []
+      }
+    },
+    {
+      "name": "grid shindo=6弱 outage=null terrain=null temp=null",
+      "kind": "grid",
+      "input": {
+        "shindo": "6弱",
+        "outageHouseholds": null,
+        "terrainDamage": null,
+        "minTempC": null
+      },
+      "expected": {
+        "baseTotal": null,
+        "coldBonus": null,
+        "priority": null,
+        "decision": "held",
+        "missing": ["outage", "terrain"]
+      }
+    },
+    {
+      "name": "grid shindo=6弱 outage=null terrain=null temp=4.9",
+      "kind": "grid",
+      "input": {
+        "shindo": "6弱",
+        "outageHouseholds": null,
+        "terrainDamage": null,
+        "minTempC": 4.9
+      },
+      "expected": {
+        "baseTotal": null,
+        "coldBonus": 2,
+        "priority": null,
+        "decision": "held",
+        "missing": ["outage", "terrain"]
+      }
+    },
+    {
+      "name": "grid shindo=6弱 outage=null terrain=null temp=5",
+      "kind": "grid",
+      "input": {
+        "shindo": "6弱",
+        "outageHouseholds": null,
+        "terrainDamage": null,
+        "minTempC": 5
+      },
+      "expected": {
+        "baseTotal": null,
+        "coldBonus": 0,
+        "priority": null,
+        "decision": "held",
+        "missing": ["outage", "terrain"]
+      }
+    },
+    {
+      "name": "grid shindo=6弱 outage=null terrain=null temp=5.1",
+      "kind": "grid",
+      "input": {
+        "shindo": "6弱",
+        "outageHouseholds": null,
+        "terrainDamage": null,
+        "minTempC": 5.1
+      },
+      "expected": {
+        "baseTotal": null,
+        "coldBonus": 0,
+        "priority": null,
+        "decision": "held",
+        "missing": ["outage", "terrain"]
+      }
+    },
+    {
+      "name": "grid shindo=6弱 outage=null terrain=true temp=null",
+      "kind": "grid",
+      "input": {
+        "shindo": "6弱",
+        "outageHouseholds": null,
+        "terrainDamage": true,
+        "minTempC": null
+      },
+      "expected": {
+        "baseTotal": null,
+        "coldBonus": null,
+        "priority": null,
+        "decision": "held",
+        "missing": ["outage"]
+      }
+    },
+    {
+      "name": "grid shindo=6弱 outage=null terrain=true temp=4.9",
+      "kind": "grid",
+      "input": {
+        "shindo": "6弱",
+        "outageHouseholds": null,
+        "terrainDamage": true,
+        "minTempC": 4.9
+      },
+      "expected": {
+        "baseTotal": null,
+        "coldBonus": 2,
+        "priority": null,
+        "decision": "held",
+        "missing": ["outage"]
+      }
+    },
+    {
+      "name": "grid shindo=6弱 outage=null terrain=true temp=5",
+      "kind": "grid",
+      "input": {
+        "shindo": "6弱",
+        "outageHouseholds": null,
+        "terrainDamage": true,
+        "minTempC": 5
+      },
+      "expected": {
+        "baseTotal": null,
+        "coldBonus": 0,
+        "priority": null,
+        "decision": "held",
+        "missing": ["outage"]
+      }
+    },
+    {
+      "name": "grid shindo=6弱 outage=null terrain=true temp=5.1",
+      "kind": "grid",
+      "input": {
+        "shindo": "6弱",
+        "outageHouseholds": null,
+        "terrainDamage": true,
+        "minTempC": 5.1
+      },
+      "expected": {
+        "baseTotal": null,
+        "coldBonus": 0,
+        "priority": null,
+        "decision": "held",
+        "missing": ["outage"]
+      }
+    },
+    {
+      "name": "grid shindo=6弱 outage=null terrain=false temp=null",
+      "kind": "grid",
+      "input": {
+        "shindo": "6弱",
+        "outageHouseholds": null,
+        "terrainDamage": false,
+        "minTempC": null
+      },
+      "expected": {
+        "baseTotal": null,
+        "coldBonus": null,
+        "priority": null,
+        "decision": "held",
+        "missing": ["outage"]
+      }
+    },
+    {
+      "name": "grid shindo=6弱 outage=null terrain=false temp=4.9",
+      "kind": "grid",
+      "input": {
+        "shindo": "6弱",
+        "outageHouseholds": null,
+        "terrainDamage": false,
+        "minTempC": 4.9
+      },
+      "expected": {
+        "baseTotal": null,
+        "coldBonus": 2,
+        "priority": null,
+        "decision": "held",
+        "missing": ["outage"]
+      }
+    },
+    {
+      "name": "grid shindo=6弱 outage=null terrain=false temp=5",
+      "kind": "grid",
+      "input": {
+        "shindo": "6弱",
+        "outageHouseholds": null,
+        "terrainDamage": false,
+        "minTempC": 5
+      },
+      "expected": {
+        "baseTotal": null,
+        "coldBonus": 0,
+        "priority": null,
+        "decision": "held",
+        "missing": ["outage"]
+      }
+    },
+    {
+      "name": "grid shindo=6弱 outage=null terrain=false temp=5.1",
+      "kind": "grid",
+      "input": {
+        "shindo": "6弱",
+        "outageHouseholds": null,
+        "terrainDamage": false,
+        "minTempC": 5.1
+      },
+      "expected": {
+        "baseTotal": null,
+        "coldBonus": 0,
+        "priority": null,
+        "decision": "held",
+        "missing": ["outage"]
+      }
+    },
+    {
+      "name": "grid shindo=6弱 outage=0 terrain=null temp=null",
+      "kind": "grid",
+      "input": {
+        "shindo": "6弱",
+        "outageHouseholds": 0,
+        "terrainDamage": null,
+        "minTempC": null
+      },
+      "expected": {
+        "baseTotal": null,
+        "coldBonus": null,
+        "priority": null,
+        "decision": "held",
+        "missing": ["terrain"]
+      }
+    },
+    {
+      "name": "grid shindo=6弱 outage=0 terrain=null temp=4.9",
+      "kind": "grid",
+      "input": {
+        "shindo": "6弱",
+        "outageHouseholds": 0,
+        "terrainDamage": null,
+        "minTempC": 4.9
+      },
+      "expected": {
+        "baseTotal": null,
+        "coldBonus": 2,
+        "priority": null,
+        "decision": "held",
+        "missing": ["terrain"]
+      }
+    },
+    {
+      "name": "grid shindo=6弱 outage=0 terrain=null temp=5",
+      "kind": "grid",
+      "input": {
+        "shindo": "6弱",
+        "outageHouseholds": 0,
+        "terrainDamage": null,
+        "minTempC": 5
+      },
+      "expected": {
+        "baseTotal": null,
+        "coldBonus": 0,
+        "priority": null,
+        "decision": "held",
+        "missing": ["terrain"]
+      }
+    },
+    {
+      "name": "grid shindo=6弱 outage=0 terrain=null temp=5.1",
+      "kind": "grid",
+      "input": {
+        "shindo": "6弱",
+        "outageHouseholds": 0,
+        "terrainDamage": null,
+        "minTempC": 5.1
+      },
+      "expected": {
+        "baseTotal": null,
+        "coldBonus": 0,
+        "priority": null,
+        "decision": "held",
+        "missing": ["terrain"]
+      }
+    },
+    {
+      "name": "grid shindo=6弱 outage=0 terrain=true temp=null",
+      "kind": "grid",
+      "input": {
+        "shindo": "6弱",
+        "outageHouseholds": 0,
+        "terrainDamage": true,
+        "minTempC": null
+      },
+      "expected": {
+        "baseTotal": 60,
+        "coldBonus": null,
+        "priority": null,
+        "decision": "ineligible",
+        "missing": []
+      }
+    },
+    {
+      "name": "grid shindo=6弱 outage=0 terrain=true temp=4.9",
+      "kind": "grid",
+      "input": {
+        "shindo": "6弱",
+        "outageHouseholds": 0,
+        "terrainDamage": true,
+        "minTempC": 4.9
+      },
+      "expected": {
+        "baseTotal": 60,
+        "coldBonus": 2,
+        "priority": 62,
+        "decision": "ineligible",
+        "missing": []
+      }
+    },
+    {
+      "name": "grid shindo=6弱 outage=0 terrain=true temp=5",
+      "kind": "grid",
+      "input": {
+        "shindo": "6弱",
+        "outageHouseholds": 0,
+        "terrainDamage": true,
+        "minTempC": 5
+      },
+      "expected": {
+        "baseTotal": 60,
+        "coldBonus": 0,
+        "priority": 60,
+        "decision": "ineligible",
+        "missing": []
+      }
+    },
+    {
+      "name": "grid shindo=6弱 outage=0 terrain=true temp=5.1",
+      "kind": "grid",
+      "input": {
+        "shindo": "6弱",
+        "outageHouseholds": 0,
+        "terrainDamage": true,
+        "minTempC": 5.1
+      },
+      "expected": {
+        "baseTotal": 60,
+        "coldBonus": 0,
+        "priority": 60,
+        "decision": "ineligible",
+        "missing": []
+      }
+    },
+    {
+      "name": "grid shindo=6弱 outage=0 terrain=false temp=null",
+      "kind": "grid",
+      "input": {
+        "shindo": "6弱",
+        "outageHouseholds": 0,
+        "terrainDamage": false,
+        "minTempC": null
+      },
+      "expected": {
+        "baseTotal": 45,
+        "coldBonus": null,
+        "priority": null,
+        "decision": "ineligible",
+        "missing": []
+      }
+    },
+    {
+      "name": "grid shindo=6弱 outage=0 terrain=false temp=4.9",
+      "kind": "grid",
+      "input": {
+        "shindo": "6弱",
+        "outageHouseholds": 0,
+        "terrainDamage": false,
+        "minTempC": 4.9
+      },
+      "expected": {
+        "baseTotal": 45,
+        "coldBonus": 2,
+        "priority": 47,
+        "decision": "ineligible",
+        "missing": []
+      }
+    },
+    {
+      "name": "grid shindo=6弱 outage=0 terrain=false temp=5",
+      "kind": "grid",
+      "input": {
+        "shindo": "6弱",
+        "outageHouseholds": 0,
+        "terrainDamage": false,
+        "minTempC": 5
+      },
+      "expected": {
+        "baseTotal": 45,
+        "coldBonus": 0,
+        "priority": 45,
+        "decision": "ineligible",
+        "missing": []
+      }
+    },
+    {
+      "name": "grid shindo=6弱 outage=0 terrain=false temp=5.1",
+      "kind": "grid",
+      "input": {
+        "shindo": "6弱",
+        "outageHouseholds": 0,
+        "terrainDamage": false,
+        "minTempC": 5.1
+      },
+      "expected": {
+        "baseTotal": 45,
+        "coldBonus": 0,
+        "priority": 45,
+        "decision": "ineligible",
+        "missing": []
+      }
+    },
+    {
+      "name": "grid shindo=6弱 outage=1 terrain=null temp=null",
+      "kind": "grid",
+      "input": {
+        "shindo": "6弱",
+        "outageHouseholds": 1,
+        "terrainDamage": null,
+        "minTempC": null
+      },
+      "expected": {
+        "baseTotal": null,
+        "coldBonus": null,
+        "priority": null,
+        "decision": "held",
+        "missing": ["terrain"]
+      }
+    },
+    {
+      "name": "grid shindo=6弱 outage=1 terrain=null temp=4.9",
+      "kind": "grid",
+      "input": {
+        "shindo": "6弱",
+        "outageHouseholds": 1,
+        "terrainDamage": null,
+        "minTempC": 4.9
+      },
+      "expected": {
+        "baseTotal": null,
+        "coldBonus": 2,
+        "priority": null,
+        "decision": "held",
+        "missing": ["terrain"]
+      }
+    },
+    {
+      "name": "grid shindo=6弱 outage=1 terrain=null temp=5",
+      "kind": "grid",
+      "input": {
+        "shindo": "6弱",
+        "outageHouseholds": 1,
+        "terrainDamage": null,
+        "minTempC": 5
+      },
+      "expected": {
+        "baseTotal": null,
+        "coldBonus": 0,
+        "priority": null,
+        "decision": "held",
+        "missing": ["terrain"]
+      }
+    },
+    {
+      "name": "grid shindo=6弱 outage=1 terrain=null temp=5.1",
+      "kind": "grid",
+      "input": {
+        "shindo": "6弱",
+        "outageHouseholds": 1,
+        "terrainDamage": null,
+        "minTempC": 5.1
+      },
+      "expected": {
+        "baseTotal": null,
+        "coldBonus": 0,
+        "priority": null,
+        "decision": "held",
+        "missing": ["terrain"]
+      }
+    },
+    {
+      "name": "grid shindo=6弱 outage=1 terrain=true temp=null",
+      "kind": "grid",
+      "input": {
+        "shindo": "6弱",
+        "outageHouseholds": 1,
+        "terrainDamage": true,
+        "minTempC": null
+      },
+      "expected": {
+        "baseTotal": 85,
+        "coldBonus": null,
+        "priority": null,
+        "decision": "granted:basic",
+        "missing": []
+      }
+    },
+    {
+      "name": "grid shindo=6弱 outage=1 terrain=true temp=4.9",
+      "kind": "grid",
+      "input": {
+        "shindo": "6弱",
+        "outageHouseholds": 1,
+        "terrainDamage": true,
+        "minTempC": 4.9
+      },
+      "expected": {
+        "baseTotal": 85,
+        "coldBonus": 2,
+        "priority": 87,
+        "decision": "granted:basic",
+        "missing": []
+      }
+    },
+    {
+      "name": "grid shindo=6弱 outage=1 terrain=true temp=5",
+      "kind": "grid",
+      "input": {
+        "shindo": "6弱",
+        "outageHouseholds": 1,
+        "terrainDamage": true,
+        "minTempC": 5
+      },
+      "expected": {
+        "baseTotal": 85,
+        "coldBonus": 0,
+        "priority": 85,
+        "decision": "granted:basic",
+        "missing": []
+      }
+    },
+    {
+      "name": "grid shindo=6弱 outage=1 terrain=true temp=5.1",
+      "kind": "grid",
+      "input": {
+        "shindo": "6弱",
+        "outageHouseholds": 1,
+        "terrainDamage": true,
+        "minTempC": 5.1
+      },
+      "expected": {
+        "baseTotal": 85,
+        "coldBonus": 0,
+        "priority": 85,
+        "decision": "granted:basic",
+        "missing": []
+      }
+    },
+    {
+      "name": "grid shindo=6弱 outage=1 terrain=false temp=null",
+      "kind": "grid",
+      "input": {
+        "shindo": "6弱",
+        "outageHouseholds": 1,
+        "terrainDamage": false,
+        "minTempC": null
+      },
+      "expected": {
+        "baseTotal": 70,
+        "coldBonus": null,
+        "priority": null,
+        "decision": "ineligible",
+        "missing": []
+      }
+    },
+    {
+      "name": "grid shindo=6弱 outage=1 terrain=false temp=4.9",
+      "kind": "grid",
+      "input": {
+        "shindo": "6弱",
+        "outageHouseholds": 1,
+        "terrainDamage": false,
+        "minTempC": 4.9
+      },
+      "expected": {
+        "baseTotal": 70,
+        "coldBonus": 2,
+        "priority": 72,
+        "decision": "ineligible",
+        "missing": []
+      }
+    },
+    {
+      "name": "grid shindo=6弱 outage=1 terrain=false temp=5",
+      "kind": "grid",
+      "input": {
+        "shindo": "6弱",
+        "outageHouseholds": 1,
+        "terrainDamage": false,
+        "minTempC": 5
+      },
+      "expected": {
+        "baseTotal": 70,
+        "coldBonus": 0,
+        "priority": 70,
+        "decision": "ineligible",
+        "missing": []
+      }
+    },
+    {
+      "name": "grid shindo=6弱 outage=1 terrain=false temp=5.1",
+      "kind": "grid",
+      "input": {
+        "shindo": "6弱",
+        "outageHouseholds": 1,
+        "terrainDamage": false,
+        "minTempC": 5.1
+      },
+      "expected": {
+        "baseTotal": 70,
+        "coldBonus": 0,
+        "priority": 70,
+        "decision": "ineligible",
+        "missing": []
+      }
+    },
+    {
+      "name": "grid shindo=6弱 outage=4800 terrain=null temp=null",
+      "kind": "grid",
+      "input": {
+        "shindo": "6弱",
+        "outageHouseholds": 4800,
+        "terrainDamage": null,
+        "minTempC": null
+      },
+      "expected": {
+        "baseTotal": null,
+        "coldBonus": null,
+        "priority": null,
+        "decision": "held",
+        "missing": ["terrain"]
+      }
+    },
+    {
+      "name": "grid shindo=6弱 outage=4800 terrain=null temp=4.9",
+      "kind": "grid",
+      "input": {
+        "shindo": "6弱",
+        "outageHouseholds": 4800,
+        "terrainDamage": null,
+        "minTempC": 4.9
+      },
+      "expected": {
+        "baseTotal": null,
+        "coldBonus": 2,
+        "priority": null,
+        "decision": "held",
+        "missing": ["terrain"]
+      }
+    },
+    {
+      "name": "grid shindo=6弱 outage=4800 terrain=null temp=5",
+      "kind": "grid",
+      "input": {
+        "shindo": "6弱",
+        "outageHouseholds": 4800,
+        "terrainDamage": null,
+        "minTempC": 5
+      },
+      "expected": {
+        "baseTotal": null,
+        "coldBonus": 0,
+        "priority": null,
+        "decision": "held",
+        "missing": ["terrain"]
+      }
+    },
+    {
+      "name": "grid shindo=6弱 outage=4800 terrain=null temp=5.1",
+      "kind": "grid",
+      "input": {
+        "shindo": "6弱",
+        "outageHouseholds": 4800,
+        "terrainDamage": null,
+        "minTempC": 5.1
+      },
+      "expected": {
+        "baseTotal": null,
+        "coldBonus": 0,
+        "priority": null,
+        "decision": "held",
+        "missing": ["terrain"]
+      }
+    },
+    {
+      "name": "grid shindo=6弱 outage=4800 terrain=true temp=null",
+      "kind": "grid",
+      "input": {
+        "shindo": "6弱",
+        "outageHouseholds": 4800,
+        "terrainDamage": true,
+        "minTempC": null
+      },
+      "expected": {
+        "baseTotal": 85,
+        "coldBonus": null,
+        "priority": null,
+        "decision": "granted:basic",
+        "missing": []
+      }
+    },
+    {
+      "name": "grid shindo=6弱 outage=4800 terrain=true temp=4.9",
+      "kind": "grid",
+      "input": {
+        "shindo": "6弱",
+        "outageHouseholds": 4800,
+        "terrainDamage": true,
+        "minTempC": 4.9
+      },
+      "expected": {
+        "baseTotal": 85,
+        "coldBonus": 2,
+        "priority": 87,
+        "decision": "granted:basic",
+        "missing": []
+      }
+    },
+    {
+      "name": "grid shindo=6弱 outage=4800 terrain=true temp=5",
+      "kind": "grid",
+      "input": {
+        "shindo": "6弱",
+        "outageHouseholds": 4800,
+        "terrainDamage": true,
+        "minTempC": 5
+      },
+      "expected": {
+        "baseTotal": 85,
+        "coldBonus": 0,
+        "priority": 85,
+        "decision": "granted:basic",
+        "missing": []
+      }
+    },
+    {
+      "name": "grid shindo=6弱 outage=4800 terrain=true temp=5.1",
+      "kind": "grid",
+      "input": {
+        "shindo": "6弱",
+        "outageHouseholds": 4800,
+        "terrainDamage": true,
+        "minTempC": 5.1
+      },
+      "expected": {
+        "baseTotal": 85,
+        "coldBonus": 0,
+        "priority": 85,
+        "decision": "granted:basic",
+        "missing": []
+      }
+    },
+    {
+      "name": "grid shindo=6弱 outage=4800 terrain=false temp=null",
+      "kind": "grid",
+      "input": {
+        "shindo": "6弱",
+        "outageHouseholds": 4800,
+        "terrainDamage": false,
+        "minTempC": null
+      },
+      "expected": {
+        "baseTotal": 70,
+        "coldBonus": null,
+        "priority": null,
+        "decision": "ineligible",
+        "missing": []
+      }
+    },
+    {
+      "name": "grid shindo=6弱 outage=4800 terrain=false temp=4.9",
+      "kind": "grid",
+      "input": {
+        "shindo": "6弱",
+        "outageHouseholds": 4800,
+        "terrainDamage": false,
+        "minTempC": 4.9
+      },
+      "expected": {
+        "baseTotal": 70,
+        "coldBonus": 2,
+        "priority": 72,
+        "decision": "ineligible",
+        "missing": []
+      }
+    },
+    {
+      "name": "grid shindo=6弱 outage=4800 terrain=false temp=5",
+      "kind": "grid",
+      "input": {
+        "shindo": "6弱",
+        "outageHouseholds": 4800,
+        "terrainDamage": false,
+        "minTempC": 5
+      },
+      "expected": {
+        "baseTotal": 70,
+        "coldBonus": 0,
+        "priority": 70,
+        "decision": "ineligible",
+        "missing": []
+      }
+    },
+    {
+      "name": "grid shindo=6弱 outage=4800 terrain=false temp=5.1",
+      "kind": "grid",
+      "input": {
+        "shindo": "6弱",
+        "outageHouseholds": 4800,
+        "terrainDamage": false,
+        "minTempC": 5.1
+      },
+      "expected": {
+        "baseTotal": 70,
+        "coldBonus": 0,
+        "priority": 70,
+        "decision": "ineligible",
+        "missing": []
+      }
+    },
+    {
+      "name": "grid shindo=5強 outage=null terrain=null temp=null",
+      "kind": "grid",
+      "input": {
+        "shindo": "5強",
+        "outageHouseholds": null,
+        "terrainDamage": null,
+        "minTempC": null
+      },
+      "expected": {
+        "baseTotal": null,
+        "coldBonus": null,
+        "priority": null,
+        "decision": "held",
+        "missing": ["outage", "terrain"]
+      }
+    },
+    {
+      "name": "grid shindo=5強 outage=null terrain=null temp=4.9",
+      "kind": "grid",
+      "input": {
+        "shindo": "5強",
+        "outageHouseholds": null,
+        "terrainDamage": null,
+        "minTempC": 4.9
+      },
+      "expected": {
+        "baseTotal": null,
+        "coldBonus": 2,
+        "priority": null,
+        "decision": "held",
+        "missing": ["outage", "terrain"]
+      }
+    },
+    {
+      "name": "grid shindo=5強 outage=null terrain=null temp=5",
+      "kind": "grid",
+      "input": {
+        "shindo": "5強",
+        "outageHouseholds": null,
+        "terrainDamage": null,
+        "minTempC": 5
+      },
+      "expected": {
+        "baseTotal": null,
+        "coldBonus": 0,
+        "priority": null,
+        "decision": "held",
+        "missing": ["outage", "terrain"]
+      }
+    },
+    {
+      "name": "grid shindo=5強 outage=null terrain=null temp=5.1",
+      "kind": "grid",
+      "input": {
+        "shindo": "5強",
+        "outageHouseholds": null,
+        "terrainDamage": null,
+        "minTempC": 5.1
+      },
+      "expected": {
+        "baseTotal": null,
+        "coldBonus": 0,
+        "priority": null,
+        "decision": "held",
+        "missing": ["outage", "terrain"]
+      }
+    },
+    {
+      "name": "grid shindo=5強 outage=null terrain=true temp=null",
+      "kind": "grid",
+      "input": {
+        "shindo": "5強",
+        "outageHouseholds": null,
+        "terrainDamage": true,
+        "minTempC": null
+      },
+      "expected": {
+        "baseTotal": null,
+        "coldBonus": null,
+        "priority": null,
+        "decision": "held",
+        "missing": ["outage"]
+      }
+    },
+    {
+      "name": "grid shindo=5強 outage=null terrain=true temp=4.9",
+      "kind": "grid",
+      "input": {
+        "shindo": "5強",
+        "outageHouseholds": null,
+        "terrainDamage": true,
+        "minTempC": 4.9
+      },
+      "expected": {
+        "baseTotal": null,
+        "coldBonus": 2,
+        "priority": null,
+        "decision": "held",
+        "missing": ["outage"]
+      }
+    },
+    {
+      "name": "grid shindo=5強 outage=null terrain=true temp=5",
+      "kind": "grid",
+      "input": {
+        "shindo": "5強",
+        "outageHouseholds": null,
+        "terrainDamage": true,
+        "minTempC": 5
+      },
+      "expected": {
+        "baseTotal": null,
+        "coldBonus": 0,
+        "priority": null,
+        "decision": "held",
+        "missing": ["outage"]
+      }
+    },
+    {
+      "name": "grid shindo=5強 outage=null terrain=true temp=5.1",
+      "kind": "grid",
+      "input": {
+        "shindo": "5強",
+        "outageHouseholds": null,
+        "terrainDamage": true,
+        "minTempC": 5.1
+      },
+      "expected": {
+        "baseTotal": null,
+        "coldBonus": 0,
+        "priority": null,
+        "decision": "held",
+        "missing": ["outage"]
+      }
+    },
+    {
+      "name": "grid shindo=5強 outage=null terrain=false temp=null",
+      "kind": "grid",
+      "input": {
+        "shindo": "5強",
+        "outageHouseholds": null,
+        "terrainDamage": false,
+        "minTempC": null
+      },
+      "expected": {
+        "baseTotal": null,
+        "coldBonus": null,
+        "priority": null,
+        "decision": "held",
+        "missing": ["outage"]
+      }
+    },
+    {
+      "name": "grid shindo=5強 outage=null terrain=false temp=4.9",
+      "kind": "grid",
+      "input": {
+        "shindo": "5強",
+        "outageHouseholds": null,
+        "terrainDamage": false,
+        "minTempC": 4.9
+      },
+      "expected": {
+        "baseTotal": null,
+        "coldBonus": 2,
+        "priority": null,
+        "decision": "held",
+        "missing": ["outage"]
+      }
+    },
+    {
+      "name": "grid shindo=5強 outage=null terrain=false temp=5",
+      "kind": "grid",
+      "input": {
+        "shindo": "5強",
+        "outageHouseholds": null,
+        "terrainDamage": false,
+        "minTempC": 5
+      },
+      "expected": {
+        "baseTotal": null,
+        "coldBonus": 0,
+        "priority": null,
+        "decision": "held",
+        "missing": ["outage"]
+      }
+    },
+    {
+      "name": "grid shindo=5強 outage=null terrain=false temp=5.1",
+      "kind": "grid",
+      "input": {
+        "shindo": "5強",
+        "outageHouseholds": null,
+        "terrainDamage": false,
+        "minTempC": 5.1
+      },
+      "expected": {
+        "baseTotal": null,
+        "coldBonus": 0,
+        "priority": null,
+        "decision": "held",
+        "missing": ["outage"]
+      }
+    },
+    {
+      "name": "grid shindo=5強 outage=0 terrain=null temp=null",
+      "kind": "grid",
+      "input": {
+        "shindo": "5強",
+        "outageHouseholds": 0,
+        "terrainDamage": null,
+        "minTempC": null
+      },
+      "expected": {
+        "baseTotal": null,
+        "coldBonus": null,
+        "priority": null,
+        "decision": "held",
+        "missing": ["terrain"]
+      }
+    },
+    {
+      "name": "grid shindo=5強 outage=0 terrain=null temp=4.9",
+      "kind": "grid",
+      "input": {
+        "shindo": "5強",
+        "outageHouseholds": 0,
+        "terrainDamage": null,
+        "minTempC": 4.9
+      },
+      "expected": {
+        "baseTotal": null,
+        "coldBonus": 2,
+        "priority": null,
+        "decision": "held",
+        "missing": ["terrain"]
+      }
+    },
+    {
+      "name": "grid shindo=5強 outage=0 terrain=null temp=5",
+      "kind": "grid",
+      "input": {
+        "shindo": "5強",
+        "outageHouseholds": 0,
+        "terrainDamage": null,
+        "minTempC": 5
+      },
+      "expected": {
+        "baseTotal": null,
+        "coldBonus": 0,
+        "priority": null,
+        "decision": "held",
+        "missing": ["terrain"]
+      }
+    },
+    {
+      "name": "grid shindo=5強 outage=0 terrain=null temp=5.1",
+      "kind": "grid",
+      "input": {
+        "shindo": "5強",
+        "outageHouseholds": 0,
+        "terrainDamage": null,
+        "minTempC": 5.1
+      },
+      "expected": {
+        "baseTotal": null,
+        "coldBonus": 0,
+        "priority": null,
+        "decision": "held",
+        "missing": ["terrain"]
+      }
+    },
+    {
+      "name": "grid shindo=5強 outage=0 terrain=true temp=null",
+      "kind": "grid",
+      "input": {
+        "shindo": "5強",
+        "outageHouseholds": 0,
+        "terrainDamage": true,
+        "minTempC": null
+      },
+      "expected": {
+        "baseTotal": 45,
+        "coldBonus": null,
+        "priority": null,
+        "decision": "ineligible",
+        "missing": []
+      }
+    },
+    {
+      "name": "grid shindo=5強 outage=0 terrain=true temp=4.9",
+      "kind": "grid",
+      "input": {
+        "shindo": "5強",
+        "outageHouseholds": 0,
+        "terrainDamage": true,
+        "minTempC": 4.9
+      },
+      "expected": {
+        "baseTotal": 45,
+        "coldBonus": 2,
+        "priority": 47,
+        "decision": "ineligible",
+        "missing": []
+      }
+    },
+    {
+      "name": "grid shindo=5強 outage=0 terrain=true temp=5",
+      "kind": "grid",
+      "input": {
+        "shindo": "5強",
+        "outageHouseholds": 0,
+        "terrainDamage": true,
+        "minTempC": 5
+      },
+      "expected": {
+        "baseTotal": 45,
+        "coldBonus": 0,
+        "priority": 45,
+        "decision": "ineligible",
+        "missing": []
+      }
+    },
+    {
+      "name": "grid shindo=5強 outage=0 terrain=true temp=5.1",
+      "kind": "grid",
+      "input": {
+        "shindo": "5強",
+        "outageHouseholds": 0,
+        "terrainDamage": true,
+        "minTempC": 5.1
+      },
+      "expected": {
+        "baseTotal": 45,
+        "coldBonus": 0,
+        "priority": 45,
+        "decision": "ineligible",
+        "missing": []
+      }
+    },
+    {
+      "name": "grid shindo=5強 outage=0 terrain=false temp=null",
+      "kind": "grid",
+      "input": {
+        "shindo": "5強",
+        "outageHouseholds": 0,
+        "terrainDamage": false,
+        "minTempC": null
+      },
+      "expected": {
+        "baseTotal": 30,
+        "coldBonus": null,
+        "priority": null,
+        "decision": "ineligible",
+        "missing": []
+      }
+    },
+    {
+      "name": "grid shindo=5強 outage=0 terrain=false temp=4.9",
+      "kind": "grid",
+      "input": {
+        "shindo": "5強",
+        "outageHouseholds": 0,
+        "terrainDamage": false,
+        "minTempC": 4.9
+      },
+      "expected": {
+        "baseTotal": 30,
+        "coldBonus": 2,
+        "priority": 32,
+        "decision": "ineligible",
+        "missing": []
+      }
+    },
+    {
+      "name": "grid shindo=5強 outage=0 terrain=false temp=5",
+      "kind": "grid",
+      "input": {
+        "shindo": "5強",
+        "outageHouseholds": 0,
+        "terrainDamage": false,
+        "minTempC": 5
+      },
+      "expected": {
+        "baseTotal": 30,
+        "coldBonus": 0,
+        "priority": 30,
+        "decision": "ineligible",
+        "missing": []
+      }
+    },
+    {
+      "name": "grid shindo=5強 outage=0 terrain=false temp=5.1",
+      "kind": "grid",
+      "input": {
+        "shindo": "5強",
+        "outageHouseholds": 0,
+        "terrainDamage": false,
+        "minTempC": 5.1
+      },
+      "expected": {
+        "baseTotal": 30,
+        "coldBonus": 0,
+        "priority": 30,
+        "decision": "ineligible",
+        "missing": []
+      }
+    },
+    {
+      "name": "grid shindo=5強 outage=1 terrain=null temp=null",
+      "kind": "grid",
+      "input": {
+        "shindo": "5強",
+        "outageHouseholds": 1,
+        "terrainDamage": null,
+        "minTempC": null
+      },
+      "expected": {
+        "baseTotal": null,
+        "coldBonus": null,
+        "priority": null,
+        "decision": "held",
+        "missing": ["terrain"]
+      }
+    },
+    {
+      "name": "grid shindo=5強 outage=1 terrain=null temp=4.9",
+      "kind": "grid",
+      "input": {
+        "shindo": "5強",
+        "outageHouseholds": 1,
+        "terrainDamage": null,
+        "minTempC": 4.9
+      },
+      "expected": {
+        "baseTotal": null,
+        "coldBonus": 2,
+        "priority": null,
+        "decision": "held",
+        "missing": ["terrain"]
+      }
+    },
+    {
+      "name": "grid shindo=5強 outage=1 terrain=null temp=5",
+      "kind": "grid",
+      "input": {
+        "shindo": "5強",
+        "outageHouseholds": 1,
+        "terrainDamage": null,
+        "minTempC": 5
+      },
+      "expected": {
+        "baseTotal": null,
+        "coldBonus": 0,
+        "priority": null,
+        "decision": "held",
+        "missing": ["terrain"]
+      }
+    },
+    {
+      "name": "grid shindo=5強 outage=1 terrain=null temp=5.1",
+      "kind": "grid",
+      "input": {
+        "shindo": "5強",
+        "outageHouseholds": 1,
+        "terrainDamage": null,
+        "minTempC": 5.1
+      },
+      "expected": {
+        "baseTotal": null,
+        "coldBonus": 0,
+        "priority": null,
+        "decision": "held",
+        "missing": ["terrain"]
+      }
+    },
+    {
+      "name": "grid shindo=5強 outage=1 terrain=true temp=null",
+      "kind": "grid",
+      "input": {
+        "shindo": "5強",
+        "outageHouseholds": 1,
+        "terrainDamage": true,
+        "minTempC": null
+      },
+      "expected": {
+        "baseTotal": 70,
+        "coldBonus": null,
+        "priority": null,
+        "decision": "ineligible",
+        "missing": []
+      }
+    },
+    {
+      "name": "grid shindo=5強 outage=1 terrain=true temp=4.9",
+      "kind": "grid",
+      "input": {
+        "shindo": "5強",
+        "outageHouseholds": 1,
+        "terrainDamage": true,
+        "minTempC": 4.9
+      },
+      "expected": {
+        "baseTotal": 70,
+        "coldBonus": 2,
+        "priority": 72,
+        "decision": "ineligible",
+        "missing": []
+      }
+    },
+    {
+      "name": "grid shindo=5強 outage=1 terrain=true temp=5",
+      "kind": "grid",
+      "input": {
+        "shindo": "5強",
+        "outageHouseholds": 1,
+        "terrainDamage": true,
+        "minTempC": 5
+      },
+      "expected": {
+        "baseTotal": 70,
+        "coldBonus": 0,
+        "priority": 70,
+        "decision": "ineligible",
+        "missing": []
+      }
+    },
+    {
+      "name": "grid shindo=5強 outage=1 terrain=true temp=5.1",
+      "kind": "grid",
+      "input": {
+        "shindo": "5強",
+        "outageHouseholds": 1,
+        "terrainDamage": true,
+        "minTempC": 5.1
+      },
+      "expected": {
+        "baseTotal": 70,
+        "coldBonus": 0,
+        "priority": 70,
+        "decision": "ineligible",
+        "missing": []
+      }
+    },
+    {
+      "name": "grid shindo=5強 outage=1 terrain=false temp=null",
+      "kind": "grid",
+      "input": {
+        "shindo": "5強",
+        "outageHouseholds": 1,
+        "terrainDamage": false,
+        "minTempC": null
+      },
+      "expected": {
+        "baseTotal": 55,
+        "coldBonus": null,
+        "priority": null,
+        "decision": "ineligible",
+        "missing": []
+      }
+    },
+    {
+      "name": "grid shindo=5強 outage=1 terrain=false temp=4.9",
+      "kind": "grid",
+      "input": {
+        "shindo": "5強",
+        "outageHouseholds": 1,
+        "terrainDamage": false,
+        "minTempC": 4.9
+      },
+      "expected": {
+        "baseTotal": 55,
+        "coldBonus": 2,
+        "priority": 57,
+        "decision": "ineligible",
+        "missing": []
+      }
+    },
+    {
+      "name": "grid shindo=5強 outage=1 terrain=false temp=5",
+      "kind": "grid",
+      "input": {
+        "shindo": "5強",
+        "outageHouseholds": 1,
+        "terrainDamage": false,
+        "minTempC": 5
+      },
+      "expected": {
+        "baseTotal": 55,
+        "coldBonus": 0,
+        "priority": 55,
+        "decision": "ineligible",
+        "missing": []
+      }
+    },
+    {
+      "name": "grid shindo=5強 outage=1 terrain=false temp=5.1",
+      "kind": "grid",
+      "input": {
+        "shindo": "5強",
+        "outageHouseholds": 1,
+        "terrainDamage": false,
+        "minTempC": 5.1
+      },
+      "expected": {
+        "baseTotal": 55,
+        "coldBonus": 0,
+        "priority": 55,
+        "decision": "ineligible",
+        "missing": []
+      }
+    },
+    {
+      "name": "grid shindo=5強 outage=4800 terrain=null temp=null",
+      "kind": "grid",
+      "input": {
+        "shindo": "5強",
+        "outageHouseholds": 4800,
+        "terrainDamage": null,
+        "minTempC": null
+      },
+      "expected": {
+        "baseTotal": null,
+        "coldBonus": null,
+        "priority": null,
+        "decision": "held",
+        "missing": ["terrain"]
+      }
+    },
+    {
+      "name": "grid shindo=5強 outage=4800 terrain=null temp=4.9",
+      "kind": "grid",
+      "input": {
+        "shindo": "5強",
+        "outageHouseholds": 4800,
+        "terrainDamage": null,
+        "minTempC": 4.9
+      },
+      "expected": {
+        "baseTotal": null,
+        "coldBonus": 2,
+        "priority": null,
+        "decision": "held",
+        "missing": ["terrain"]
+      }
+    },
+    {
+      "name": "grid shindo=5強 outage=4800 terrain=null temp=5",
+      "kind": "grid",
+      "input": {
+        "shindo": "5強",
+        "outageHouseholds": 4800,
+        "terrainDamage": null,
+        "minTempC": 5
+      },
+      "expected": {
+        "baseTotal": null,
+        "coldBonus": 0,
+        "priority": null,
+        "decision": "held",
+        "missing": ["terrain"]
+      }
+    },
+    {
+      "name": "grid shindo=5強 outage=4800 terrain=null temp=5.1",
+      "kind": "grid",
+      "input": {
+        "shindo": "5強",
+        "outageHouseholds": 4800,
+        "terrainDamage": null,
+        "minTempC": 5.1
+      },
+      "expected": {
+        "baseTotal": null,
+        "coldBonus": 0,
+        "priority": null,
+        "decision": "held",
+        "missing": ["terrain"]
+      }
+    },
+    {
+      "name": "grid shindo=5強 outage=4800 terrain=true temp=null",
+      "kind": "grid",
+      "input": {
+        "shindo": "5強",
+        "outageHouseholds": 4800,
+        "terrainDamage": true,
+        "minTempC": null
+      },
+      "expected": {
+        "baseTotal": 70,
+        "coldBonus": null,
+        "priority": null,
+        "decision": "ineligible",
+        "missing": []
+      }
+    },
+    {
+      "name": "grid shindo=5強 outage=4800 terrain=true temp=4.9",
+      "kind": "grid",
+      "input": {
+        "shindo": "5強",
+        "outageHouseholds": 4800,
+        "terrainDamage": true,
+        "minTempC": 4.9
+      },
+      "expected": {
+        "baseTotal": 70,
+        "coldBonus": 2,
+        "priority": 72,
+        "decision": "ineligible",
+        "missing": []
+      }
+    },
+    {
+      "name": "grid shindo=5強 outage=4800 terrain=true temp=5",
+      "kind": "grid",
+      "input": {
+        "shindo": "5強",
+        "outageHouseholds": 4800,
+        "terrainDamage": true,
+        "minTempC": 5
+      },
+      "expected": {
+        "baseTotal": 70,
+        "coldBonus": 0,
+        "priority": 70,
+        "decision": "ineligible",
+        "missing": []
+      }
+    },
+    {
+      "name": "grid shindo=5強 outage=4800 terrain=true temp=5.1",
+      "kind": "grid",
+      "input": {
+        "shindo": "5強",
+        "outageHouseholds": 4800,
+        "terrainDamage": true,
+        "minTempC": 5.1
+      },
+      "expected": {
+        "baseTotal": 70,
+        "coldBonus": 0,
+        "priority": 70,
+        "decision": "ineligible",
+        "missing": []
+      }
+    },
+    {
+      "name": "grid shindo=5強 outage=4800 terrain=false temp=null",
+      "kind": "grid",
+      "input": {
+        "shindo": "5強",
+        "outageHouseholds": 4800,
+        "terrainDamage": false,
+        "minTempC": null
+      },
+      "expected": {
+        "baseTotal": 55,
+        "coldBonus": null,
+        "priority": null,
+        "decision": "ineligible",
+        "missing": []
+      }
+    },
+    {
+      "name": "grid shindo=5強 outage=4800 terrain=false temp=4.9",
+      "kind": "grid",
+      "input": {
+        "shindo": "5強",
+        "outageHouseholds": 4800,
+        "terrainDamage": false,
+        "minTempC": 4.9
+      },
+      "expected": {
+        "baseTotal": 55,
+        "coldBonus": 2,
+        "priority": 57,
+        "decision": "ineligible",
+        "missing": []
+      }
+    },
+    {
+      "name": "grid shindo=5強 outage=4800 terrain=false temp=5",
+      "kind": "grid",
+      "input": {
+        "shindo": "5強",
+        "outageHouseholds": 4800,
+        "terrainDamage": false,
+        "minTempC": 5
+      },
+      "expected": {
+        "baseTotal": 55,
+        "coldBonus": 0,
+        "priority": 55,
+        "decision": "ineligible",
+        "missing": []
+      }
+    },
+    {
+      "name": "grid shindo=5強 outage=4800 terrain=false temp=5.1",
+      "kind": "grid",
+      "input": {
+        "shindo": "5強",
+        "outageHouseholds": 4800,
+        "terrainDamage": false,
+        "minTempC": 5.1
+      },
+      "expected": {
+        "baseTotal": 55,
+        "coldBonus": 0,
+        "priority": 55,
+        "decision": "ineligible",
+        "missing": []
+      }
+    },
+    {
+      "name": "grid shindo=5弱 outage=null terrain=null temp=null",
+      "kind": "grid",
+      "input": {
+        "shindo": "5弱",
+        "outageHouseholds": null,
+        "terrainDamage": null,
+        "minTempC": null
+      },
+      "expected": {
+        "baseTotal": null,
+        "coldBonus": null,
+        "priority": null,
+        "decision": "held",
+        "missing": ["outage", "terrain"]
+      }
+    },
+    {
+      "name": "grid shindo=5弱 outage=null terrain=null temp=4.9",
+      "kind": "grid",
+      "input": {
+        "shindo": "5弱",
+        "outageHouseholds": null,
+        "terrainDamage": null,
+        "minTempC": 4.9
+      },
+      "expected": {
+        "baseTotal": null,
+        "coldBonus": 2,
+        "priority": null,
+        "decision": "held",
+        "missing": ["outage", "terrain"]
+      }
+    },
+    {
+      "name": "grid shindo=5弱 outage=null terrain=null temp=5",
+      "kind": "grid",
+      "input": {
+        "shindo": "5弱",
+        "outageHouseholds": null,
+        "terrainDamage": null,
+        "minTempC": 5
+      },
+      "expected": {
+        "baseTotal": null,
+        "coldBonus": 0,
+        "priority": null,
+        "decision": "held",
+        "missing": ["outage", "terrain"]
+      }
+    },
+    {
+      "name": "grid shindo=5弱 outage=null terrain=null temp=5.1",
+      "kind": "grid",
+      "input": {
+        "shindo": "5弱",
+        "outageHouseholds": null,
+        "terrainDamage": null,
+        "minTempC": 5.1
+      },
+      "expected": {
+        "baseTotal": null,
+        "coldBonus": 0,
+        "priority": null,
+        "decision": "held",
+        "missing": ["outage", "terrain"]
+      }
+    },
+    {
+      "name": "grid shindo=5弱 outage=null terrain=true temp=null",
+      "kind": "grid",
+      "input": {
+        "shindo": "5弱",
+        "outageHouseholds": null,
+        "terrainDamage": true,
+        "minTempC": null
+      },
+      "expected": {
+        "baseTotal": null,
+        "coldBonus": null,
+        "priority": null,
+        "decision": "held",
+        "missing": ["outage"]
+      }
+    },
+    {
+      "name": "grid shindo=5弱 outage=null terrain=true temp=4.9",
+      "kind": "grid",
+      "input": {
+        "shindo": "5弱",
+        "outageHouseholds": null,
+        "terrainDamage": true,
+        "minTempC": 4.9
+      },
+      "expected": {
+        "baseTotal": null,
+        "coldBonus": 2,
+        "priority": null,
+        "decision": "held",
+        "missing": ["outage"]
+      }
+    },
+    {
+      "name": "grid shindo=5弱 outage=null terrain=true temp=5",
+      "kind": "grid",
+      "input": {
+        "shindo": "5弱",
+        "outageHouseholds": null,
+        "terrainDamage": true,
+        "minTempC": 5
+      },
+      "expected": {
+        "baseTotal": null,
+        "coldBonus": 0,
+        "priority": null,
+        "decision": "held",
+        "missing": ["outage"]
+      }
+    },
+    {
+      "name": "grid shindo=5弱 outage=null terrain=true temp=5.1",
+      "kind": "grid",
+      "input": {
+        "shindo": "5弱",
+        "outageHouseholds": null,
+        "terrainDamage": true,
+        "minTempC": 5.1
+      },
+      "expected": {
+        "baseTotal": null,
+        "coldBonus": 0,
+        "priority": null,
+        "decision": "held",
+        "missing": ["outage"]
+      }
+    },
+    {
+      "name": "grid shindo=5弱 outage=null terrain=false temp=null",
+      "kind": "grid",
+      "input": {
+        "shindo": "5弱",
+        "outageHouseholds": null,
+        "terrainDamage": false,
+        "minTempC": null
+      },
+      "expected": {
+        "baseTotal": null,
+        "coldBonus": null,
+        "priority": null,
+        "decision": "held",
+        "missing": ["outage"]
+      }
+    },
+    {
+      "name": "grid shindo=5弱 outage=null terrain=false temp=4.9",
+      "kind": "grid",
+      "input": {
+        "shindo": "5弱",
+        "outageHouseholds": null,
+        "terrainDamage": false,
+        "minTempC": 4.9
+      },
+      "expected": {
+        "baseTotal": null,
+        "coldBonus": 2,
+        "priority": null,
+        "decision": "held",
+        "missing": ["outage"]
+      }
+    },
+    {
+      "name": "grid shindo=5弱 outage=null terrain=false temp=5",
+      "kind": "grid",
+      "input": {
+        "shindo": "5弱",
+        "outageHouseholds": null,
+        "terrainDamage": false,
+        "minTempC": 5
+      },
+      "expected": {
+        "baseTotal": null,
+        "coldBonus": 0,
+        "priority": null,
+        "decision": "held",
+        "missing": ["outage"]
+      }
+    },
+    {
+      "name": "grid shindo=5弱 outage=null terrain=false temp=5.1",
+      "kind": "grid",
+      "input": {
+        "shindo": "5弱",
+        "outageHouseholds": null,
+        "terrainDamage": false,
+        "minTempC": 5.1
+      },
+      "expected": {
+        "baseTotal": null,
+        "coldBonus": 0,
+        "priority": null,
+        "decision": "held",
+        "missing": ["outage"]
+      }
+    },
+    {
+      "name": "grid shindo=5弱 outage=0 terrain=null temp=null",
+      "kind": "grid",
+      "input": {
+        "shindo": "5弱",
+        "outageHouseholds": 0,
+        "terrainDamage": null,
+        "minTempC": null
+      },
+      "expected": {
+        "baseTotal": null,
+        "coldBonus": null,
+        "priority": null,
+        "decision": "held",
+        "missing": ["terrain"]
+      }
+    },
+    {
+      "name": "grid shindo=5弱 outage=0 terrain=null temp=4.9",
+      "kind": "grid",
+      "input": {
+        "shindo": "5弱",
+        "outageHouseholds": 0,
+        "terrainDamage": null,
+        "minTempC": 4.9
+      },
+      "expected": {
+        "baseTotal": null,
+        "coldBonus": 2,
+        "priority": null,
+        "decision": "held",
+        "missing": ["terrain"]
+      }
+    },
+    {
+      "name": "grid shindo=5弱 outage=0 terrain=null temp=5",
+      "kind": "grid",
+      "input": {
+        "shindo": "5弱",
+        "outageHouseholds": 0,
+        "terrainDamage": null,
+        "minTempC": 5
+      },
+      "expected": {
+        "baseTotal": null,
+        "coldBonus": 0,
+        "priority": null,
+        "decision": "held",
+        "missing": ["terrain"]
+      }
+    },
+    {
+      "name": "grid shindo=5弱 outage=0 terrain=null temp=5.1",
+      "kind": "grid",
+      "input": {
+        "shindo": "5弱",
+        "outageHouseholds": 0,
+        "terrainDamage": null,
+        "minTempC": 5.1
+      },
+      "expected": {
+        "baseTotal": null,
+        "coldBonus": 0,
+        "priority": null,
+        "decision": "held",
+        "missing": ["terrain"]
+      }
+    },
+    {
+      "name": "grid shindo=5弱 outage=0 terrain=true temp=null",
+      "kind": "grid",
+      "input": {
+        "shindo": "5弱",
+        "outageHouseholds": 0,
+        "terrainDamage": true,
+        "minTempC": null
+      },
+      "expected": {
+        "baseTotal": 45,
+        "coldBonus": null,
+        "priority": null,
+        "decision": "ineligible",
+        "missing": []
+      }
+    },
+    {
+      "name": "grid shindo=5弱 outage=0 terrain=true temp=4.9",
+      "kind": "grid",
+      "input": {
+        "shindo": "5弱",
+        "outageHouseholds": 0,
+        "terrainDamage": true,
+        "minTempC": 4.9
+      },
+      "expected": {
+        "baseTotal": 45,
+        "coldBonus": 2,
+        "priority": 47,
+        "decision": "ineligible",
+        "missing": []
+      }
+    },
+    {
+      "name": "grid shindo=5弱 outage=0 terrain=true temp=5",
+      "kind": "grid",
+      "input": {
+        "shindo": "5弱",
+        "outageHouseholds": 0,
+        "terrainDamage": true,
+        "minTempC": 5
+      },
+      "expected": {
+        "baseTotal": 45,
+        "coldBonus": 0,
+        "priority": 45,
+        "decision": "ineligible",
+        "missing": []
+      }
+    },
+    {
+      "name": "grid shindo=5弱 outage=0 terrain=true temp=5.1",
+      "kind": "grid",
+      "input": {
+        "shindo": "5弱",
+        "outageHouseholds": 0,
+        "terrainDamage": true,
+        "minTempC": 5.1
+      },
+      "expected": {
+        "baseTotal": 45,
+        "coldBonus": 0,
+        "priority": 45,
+        "decision": "ineligible",
+        "missing": []
+      }
+    },
+    {
+      "name": "grid shindo=5弱 outage=0 terrain=false temp=null",
+      "kind": "grid",
+      "input": {
+        "shindo": "5弱",
+        "outageHouseholds": 0,
+        "terrainDamage": false,
+        "minTempC": null
+      },
+      "expected": {
+        "baseTotal": 30,
+        "coldBonus": null,
+        "priority": null,
+        "decision": "ineligible",
+        "missing": []
+      }
+    },
+    {
+      "name": "grid shindo=5弱 outage=0 terrain=false temp=4.9",
+      "kind": "grid",
+      "input": {
+        "shindo": "5弱",
+        "outageHouseholds": 0,
+        "terrainDamage": false,
+        "minTempC": 4.9
+      },
+      "expected": {
+        "baseTotal": 30,
+        "coldBonus": 2,
+        "priority": 32,
+        "decision": "ineligible",
+        "missing": []
+      }
+    },
+    {
+      "name": "grid shindo=5弱 outage=0 terrain=false temp=5",
+      "kind": "grid",
+      "input": {
+        "shindo": "5弱",
+        "outageHouseholds": 0,
+        "terrainDamage": false,
+        "minTempC": 5
+      },
+      "expected": {
+        "baseTotal": 30,
+        "coldBonus": 0,
+        "priority": 30,
+        "decision": "ineligible",
+        "missing": []
+      }
+    },
+    {
+      "name": "grid shindo=5弱 outage=0 terrain=false temp=5.1",
+      "kind": "grid",
+      "input": {
+        "shindo": "5弱",
+        "outageHouseholds": 0,
+        "terrainDamage": false,
+        "minTempC": 5.1
+      },
+      "expected": {
+        "baseTotal": 30,
+        "coldBonus": 0,
+        "priority": 30,
+        "decision": "ineligible",
+        "missing": []
+      }
+    },
+    {
+      "name": "grid shindo=5弱 outage=1 terrain=null temp=null",
+      "kind": "grid",
+      "input": {
+        "shindo": "5弱",
+        "outageHouseholds": 1,
+        "terrainDamage": null,
+        "minTempC": null
+      },
+      "expected": {
+        "baseTotal": null,
+        "coldBonus": null,
+        "priority": null,
+        "decision": "held",
+        "missing": ["terrain"]
+      }
+    },
+    {
+      "name": "grid shindo=5弱 outage=1 terrain=null temp=4.9",
+      "kind": "grid",
+      "input": {
+        "shindo": "5弱",
+        "outageHouseholds": 1,
+        "terrainDamage": null,
+        "minTempC": 4.9
+      },
+      "expected": {
+        "baseTotal": null,
+        "coldBonus": 2,
+        "priority": null,
+        "decision": "held",
+        "missing": ["terrain"]
+      }
+    },
+    {
+      "name": "grid shindo=5弱 outage=1 terrain=null temp=5",
+      "kind": "grid",
+      "input": {
+        "shindo": "5弱",
+        "outageHouseholds": 1,
+        "terrainDamage": null,
+        "minTempC": 5
+      },
+      "expected": {
+        "baseTotal": null,
+        "coldBonus": 0,
+        "priority": null,
+        "decision": "held",
+        "missing": ["terrain"]
+      }
+    },
+    {
+      "name": "grid shindo=5弱 outage=1 terrain=null temp=5.1",
+      "kind": "grid",
+      "input": {
+        "shindo": "5弱",
+        "outageHouseholds": 1,
+        "terrainDamage": null,
+        "minTempC": 5.1
+      },
+      "expected": {
+        "baseTotal": null,
+        "coldBonus": 0,
+        "priority": null,
+        "decision": "held",
+        "missing": ["terrain"]
+      }
+    },
+    {
+      "name": "grid shindo=5弱 outage=1 terrain=true temp=null",
+      "kind": "grid",
+      "input": {
+        "shindo": "5弱",
+        "outageHouseholds": 1,
+        "terrainDamage": true,
+        "minTempC": null
+      },
+      "expected": {
+        "baseTotal": 70,
+        "coldBonus": null,
+        "priority": null,
+        "decision": "ineligible",
+        "missing": []
+      }
+    },
+    {
+      "name": "grid shindo=5弱 outage=1 terrain=true temp=4.9",
+      "kind": "grid",
+      "input": {
+        "shindo": "5弱",
+        "outageHouseholds": 1,
+        "terrainDamage": true,
+        "minTempC": 4.9
+      },
+      "expected": {
+        "baseTotal": 70,
+        "coldBonus": 2,
+        "priority": 72,
+        "decision": "ineligible",
+        "missing": []
+      }
+    },
+    {
+      "name": "grid shindo=5弱 outage=1 terrain=true temp=5",
+      "kind": "grid",
+      "input": {
+        "shindo": "5弱",
+        "outageHouseholds": 1,
+        "terrainDamage": true,
+        "minTempC": 5
+      },
+      "expected": {
+        "baseTotal": 70,
+        "coldBonus": 0,
+        "priority": 70,
+        "decision": "ineligible",
+        "missing": []
+      }
+    },
+    {
+      "name": "grid shindo=5弱 outage=1 terrain=true temp=5.1",
+      "kind": "grid",
+      "input": {
+        "shindo": "5弱",
+        "outageHouseholds": 1,
+        "terrainDamage": true,
+        "minTempC": 5.1
+      },
+      "expected": {
+        "baseTotal": 70,
+        "coldBonus": 0,
+        "priority": 70,
+        "decision": "ineligible",
+        "missing": []
+      }
+    },
+    {
+      "name": "grid shindo=5弱 outage=1 terrain=false temp=null",
+      "kind": "grid",
+      "input": {
+        "shindo": "5弱",
+        "outageHouseholds": 1,
+        "terrainDamage": false,
+        "minTempC": null
+      },
+      "expected": {
+        "baseTotal": 55,
+        "coldBonus": null,
+        "priority": null,
+        "decision": "ineligible",
+        "missing": []
+      }
+    },
+    {
+      "name": "grid shindo=5弱 outage=1 terrain=false temp=4.9",
+      "kind": "grid",
+      "input": {
+        "shindo": "5弱",
+        "outageHouseholds": 1,
+        "terrainDamage": false,
+        "minTempC": 4.9
+      },
+      "expected": {
+        "baseTotal": 55,
+        "coldBonus": 2,
+        "priority": 57,
+        "decision": "ineligible",
+        "missing": []
+      }
+    },
+    {
+      "name": "grid shindo=5弱 outage=1 terrain=false temp=5",
+      "kind": "grid",
+      "input": {
+        "shindo": "5弱",
+        "outageHouseholds": 1,
+        "terrainDamage": false,
+        "minTempC": 5
+      },
+      "expected": {
+        "baseTotal": 55,
+        "coldBonus": 0,
+        "priority": 55,
+        "decision": "ineligible",
+        "missing": []
+      }
+    },
+    {
+      "name": "grid shindo=5弱 outage=1 terrain=false temp=5.1",
+      "kind": "grid",
+      "input": {
+        "shindo": "5弱",
+        "outageHouseholds": 1,
+        "terrainDamage": false,
+        "minTempC": 5.1
+      },
+      "expected": {
+        "baseTotal": 55,
+        "coldBonus": 0,
+        "priority": 55,
+        "decision": "ineligible",
+        "missing": []
+      }
+    },
+    {
+      "name": "grid shindo=5弱 outage=4800 terrain=null temp=null",
+      "kind": "grid",
+      "input": {
+        "shindo": "5弱",
+        "outageHouseholds": 4800,
+        "terrainDamage": null,
+        "minTempC": null
+      },
+      "expected": {
+        "baseTotal": null,
+        "coldBonus": null,
+        "priority": null,
+        "decision": "held",
+        "missing": ["terrain"]
+      }
+    },
+    {
+      "name": "grid shindo=5弱 outage=4800 terrain=null temp=4.9",
+      "kind": "grid",
+      "input": {
+        "shindo": "5弱",
+        "outageHouseholds": 4800,
+        "terrainDamage": null,
+        "minTempC": 4.9
+      },
+      "expected": {
+        "baseTotal": null,
+        "coldBonus": 2,
+        "priority": null,
+        "decision": "held",
+        "missing": ["terrain"]
+      }
+    },
+    {
+      "name": "grid shindo=5弱 outage=4800 terrain=null temp=5",
+      "kind": "grid",
+      "input": {
+        "shindo": "5弱",
+        "outageHouseholds": 4800,
+        "terrainDamage": null,
+        "minTempC": 5
+      },
+      "expected": {
+        "baseTotal": null,
+        "coldBonus": 0,
+        "priority": null,
+        "decision": "held",
+        "missing": ["terrain"]
+      }
+    },
+    {
+      "name": "grid shindo=5弱 outage=4800 terrain=null temp=5.1",
+      "kind": "grid",
+      "input": {
+        "shindo": "5弱",
+        "outageHouseholds": 4800,
+        "terrainDamage": null,
+        "minTempC": 5.1
+      },
+      "expected": {
+        "baseTotal": null,
+        "coldBonus": 0,
+        "priority": null,
+        "decision": "held",
+        "missing": ["terrain"]
+      }
+    },
+    {
+      "name": "grid shindo=5弱 outage=4800 terrain=true temp=null",
+      "kind": "grid",
+      "input": {
+        "shindo": "5弱",
+        "outageHouseholds": 4800,
+        "terrainDamage": true,
+        "minTempC": null
+      },
+      "expected": {
+        "baseTotal": 70,
+        "coldBonus": null,
+        "priority": null,
+        "decision": "ineligible",
+        "missing": []
+      }
+    },
+    {
+      "name": "grid shindo=5弱 outage=4800 terrain=true temp=4.9",
+      "kind": "grid",
+      "input": {
+        "shindo": "5弱",
+        "outageHouseholds": 4800,
+        "terrainDamage": true,
+        "minTempC": 4.9
+      },
+      "expected": {
+        "baseTotal": 70,
+        "coldBonus": 2,
+        "priority": 72,
+        "decision": "ineligible",
+        "missing": []
+      }
+    },
+    {
+      "name": "grid shindo=5弱 outage=4800 terrain=true temp=5",
+      "kind": "grid",
+      "input": {
+        "shindo": "5弱",
+        "outageHouseholds": 4800,
+        "terrainDamage": true,
+        "minTempC": 5
+      },
+      "expected": {
+        "baseTotal": 70,
+        "coldBonus": 0,
+        "priority": 70,
+        "decision": "ineligible",
+        "missing": []
+      }
+    },
+    {
+      "name": "grid shindo=5弱 outage=4800 terrain=true temp=5.1",
+      "kind": "grid",
+      "input": {
+        "shindo": "5弱",
+        "outageHouseholds": 4800,
+        "terrainDamage": true,
+        "minTempC": 5.1
+      },
+      "expected": {
+        "baseTotal": 70,
+        "coldBonus": 0,
+        "priority": 70,
+        "decision": "ineligible",
+        "missing": []
+      }
+    },
+    {
+      "name": "grid shindo=5弱 outage=4800 terrain=false temp=null",
+      "kind": "grid",
+      "input": {
+        "shindo": "5弱",
+        "outageHouseholds": 4800,
+        "terrainDamage": false,
+        "minTempC": null
+      },
+      "expected": {
+        "baseTotal": 55,
+        "coldBonus": null,
+        "priority": null,
+        "decision": "ineligible",
+        "missing": []
+      }
+    },
+    {
+      "name": "grid shindo=5弱 outage=4800 terrain=false temp=4.9",
+      "kind": "grid",
+      "input": {
+        "shindo": "5弱",
+        "outageHouseholds": 4800,
+        "terrainDamage": false,
+        "minTempC": 4.9
+      },
+      "expected": {
+        "baseTotal": 55,
+        "coldBonus": 2,
+        "priority": 57,
+        "decision": "ineligible",
+        "missing": []
+      }
+    },
+    {
+      "name": "grid shindo=5弱 outage=4800 terrain=false temp=5",
+      "kind": "grid",
+      "input": {
+        "shindo": "5弱",
+        "outageHouseholds": 4800,
+        "terrainDamage": false,
+        "minTempC": 5
+      },
+      "expected": {
+        "baseTotal": 55,
+        "coldBonus": 0,
+        "priority": 55,
+        "decision": "ineligible",
+        "missing": []
+      }
+    },
+    {
+      "name": "grid shindo=5弱 outage=4800 terrain=false temp=5.1",
+      "kind": "grid",
+      "input": {
+        "shindo": "5弱",
+        "outageHouseholds": 4800,
+        "terrainDamage": false,
+        "minTempC": 5.1
+      },
+      "expected": {
+        "baseTotal": 55,
+        "coldBonus": 0,
+        "priority": 55,
+        "decision": "ineligible",
+        "missing": []
+      }
+    },
+    {
+      "name": "grid shindo=5弱未満 outage=null terrain=null temp=null",
+      "kind": "grid",
+      "input": {
+        "shindo": "5弱未満",
+        "outageHouseholds": null,
+        "terrainDamage": null,
+        "minTempC": null
+      },
+      "expected": {
+        "baseTotal": null,
+        "coldBonus": null,
+        "priority": null,
+        "decision": "held",
+        "missing": ["outage", "terrain"]
+      }
+    },
+    {
+      "name": "grid shindo=5弱未満 outage=null terrain=null temp=4.9",
+      "kind": "grid",
+      "input": {
+        "shindo": "5弱未満",
+        "outageHouseholds": null,
+        "terrainDamage": null,
+        "minTempC": 4.9
+      },
+      "expected": {
+        "baseTotal": null,
+        "coldBonus": 2,
+        "priority": null,
+        "decision": "held",
+        "missing": ["outage", "terrain"]
+      }
+    },
+    {
+      "name": "grid shindo=5弱未満 outage=null terrain=null temp=5",
+      "kind": "grid",
+      "input": {
+        "shindo": "5弱未満",
+        "outageHouseholds": null,
+        "terrainDamage": null,
+        "minTempC": 5
+      },
+      "expected": {
+        "baseTotal": null,
+        "coldBonus": 0,
+        "priority": null,
+        "decision": "held",
+        "missing": ["outage", "terrain"]
+      }
+    },
+    {
+      "name": "grid shindo=5弱未満 outage=null terrain=null temp=5.1",
+      "kind": "grid",
+      "input": {
+        "shindo": "5弱未満",
+        "outageHouseholds": null,
+        "terrainDamage": null,
+        "minTempC": 5.1
+      },
+      "expected": {
+        "baseTotal": null,
+        "coldBonus": 0,
+        "priority": null,
+        "decision": "held",
+        "missing": ["outage", "terrain"]
+      }
+    },
+    {
+      "name": "grid shindo=5弱未満 outage=null terrain=true temp=null",
+      "kind": "grid",
+      "input": {
+        "shindo": "5弱未満",
+        "outageHouseholds": null,
+        "terrainDamage": true,
+        "minTempC": null
+      },
+      "expected": {
+        "baseTotal": null,
+        "coldBonus": null,
+        "priority": null,
+        "decision": "held",
+        "missing": ["outage"]
+      }
+    },
+    {
+      "name": "grid shindo=5弱未満 outage=null terrain=true temp=4.9",
+      "kind": "grid",
+      "input": {
+        "shindo": "5弱未満",
+        "outageHouseholds": null,
+        "terrainDamage": true,
+        "minTempC": 4.9
+      },
+      "expected": {
+        "baseTotal": null,
+        "coldBonus": 2,
+        "priority": null,
+        "decision": "held",
+        "missing": ["outage"]
+      }
+    },
+    {
+      "name": "grid shindo=5弱未満 outage=null terrain=true temp=5",
+      "kind": "grid",
+      "input": {
+        "shindo": "5弱未満",
+        "outageHouseholds": null,
+        "terrainDamage": true,
+        "minTempC": 5
+      },
+      "expected": {
+        "baseTotal": null,
+        "coldBonus": 0,
+        "priority": null,
+        "decision": "held",
+        "missing": ["outage"]
+      }
+    },
+    {
+      "name": "grid shindo=5弱未満 outage=null terrain=true temp=5.1",
+      "kind": "grid",
+      "input": {
+        "shindo": "5弱未満",
+        "outageHouseholds": null,
+        "terrainDamage": true,
+        "minTempC": 5.1
+      },
+      "expected": {
+        "baseTotal": null,
+        "coldBonus": 0,
+        "priority": null,
+        "decision": "held",
+        "missing": ["outage"]
+      }
+    },
+    {
+      "name": "grid shindo=5弱未満 outage=null terrain=false temp=null",
+      "kind": "grid",
+      "input": {
+        "shindo": "5弱未満",
+        "outageHouseholds": null,
+        "terrainDamage": false,
+        "minTempC": null
+      },
+      "expected": {
+        "baseTotal": null,
+        "coldBonus": null,
+        "priority": null,
+        "decision": "held",
+        "missing": ["outage"]
+      }
+    },
+    {
+      "name": "grid shindo=5弱未満 outage=null terrain=false temp=4.9",
+      "kind": "grid",
+      "input": {
+        "shindo": "5弱未満",
+        "outageHouseholds": null,
+        "terrainDamage": false,
+        "minTempC": 4.9
+      },
+      "expected": {
+        "baseTotal": null,
+        "coldBonus": 2,
+        "priority": null,
+        "decision": "held",
+        "missing": ["outage"]
+      }
+    },
+    {
+      "name": "grid shindo=5弱未満 outage=null terrain=false temp=5",
+      "kind": "grid",
+      "input": {
+        "shindo": "5弱未満",
+        "outageHouseholds": null,
+        "terrainDamage": false,
+        "minTempC": 5
+      },
+      "expected": {
+        "baseTotal": null,
+        "coldBonus": 0,
+        "priority": null,
+        "decision": "held",
+        "missing": ["outage"]
+      }
+    },
+    {
+      "name": "grid shindo=5弱未満 outage=null terrain=false temp=5.1",
+      "kind": "grid",
+      "input": {
+        "shindo": "5弱未満",
+        "outageHouseholds": null,
+        "terrainDamage": false,
+        "minTempC": 5.1
+      },
+      "expected": {
+        "baseTotal": null,
+        "coldBonus": 0,
+        "priority": null,
+        "decision": "held",
+        "missing": ["outage"]
+      }
+    },
+    {
+      "name": "grid shindo=5弱未満 outage=0 terrain=null temp=null",
+      "kind": "grid",
+      "input": {
+        "shindo": "5弱未満",
+        "outageHouseholds": 0,
+        "terrainDamage": null,
+        "minTempC": null
+      },
+      "expected": {
+        "baseTotal": null,
+        "coldBonus": null,
+        "priority": null,
+        "decision": "held",
+        "missing": ["terrain"]
+      }
+    },
+    {
+      "name": "grid shindo=5弱未満 outage=0 terrain=null temp=4.9",
+      "kind": "grid",
+      "input": {
+        "shindo": "5弱未満",
+        "outageHouseholds": 0,
+        "terrainDamage": null,
+        "minTempC": 4.9
+      },
+      "expected": {
+        "baseTotal": null,
+        "coldBonus": 2,
+        "priority": null,
+        "decision": "held",
+        "missing": ["terrain"]
+      }
+    },
+    {
+      "name": "grid shindo=5弱未満 outage=0 terrain=null temp=5",
+      "kind": "grid",
+      "input": {
+        "shindo": "5弱未満",
+        "outageHouseholds": 0,
+        "terrainDamage": null,
+        "minTempC": 5
+      },
+      "expected": {
+        "baseTotal": null,
+        "coldBonus": 0,
+        "priority": null,
+        "decision": "held",
+        "missing": ["terrain"]
+      }
+    },
+    {
+      "name": "grid shindo=5弱未満 outage=0 terrain=null temp=5.1",
+      "kind": "grid",
+      "input": {
+        "shindo": "5弱未満",
+        "outageHouseholds": 0,
+        "terrainDamage": null,
+        "minTempC": 5.1
+      },
+      "expected": {
+        "baseTotal": null,
+        "coldBonus": 0,
+        "priority": null,
+        "decision": "held",
+        "missing": ["terrain"]
+      }
+    },
+    {
+      "name": "grid shindo=5弱未満 outage=0 terrain=true temp=null",
+      "kind": "grid",
+      "input": {
+        "shindo": "5弱未満",
+        "outageHouseholds": 0,
+        "terrainDamage": true,
+        "minTempC": null
+      },
+      "expected": {
+        "baseTotal": 15,
+        "coldBonus": null,
+        "priority": null,
+        "decision": "ineligible",
+        "missing": []
+      }
+    },
+    {
+      "name": "grid shindo=5弱未満 outage=0 terrain=true temp=4.9",
+      "kind": "grid",
+      "input": {
+        "shindo": "5弱未満",
+        "outageHouseholds": 0,
+        "terrainDamage": true,
+        "minTempC": 4.9
+      },
+      "expected": {
+        "baseTotal": 15,
+        "coldBonus": 2,
+        "priority": 17,
+        "decision": "ineligible",
+        "missing": []
+      }
+    },
+    {
+      "name": "grid shindo=5弱未満 outage=0 terrain=true temp=5",
+      "kind": "grid",
+      "input": {
+        "shindo": "5弱未満",
+        "outageHouseholds": 0,
+        "terrainDamage": true,
+        "minTempC": 5
+      },
+      "expected": {
+        "baseTotal": 15,
+        "coldBonus": 0,
+        "priority": 15,
+        "decision": "ineligible",
+        "missing": []
+      }
+    },
+    {
+      "name": "grid shindo=5弱未満 outage=0 terrain=true temp=5.1",
+      "kind": "grid",
+      "input": {
+        "shindo": "5弱未満",
+        "outageHouseholds": 0,
+        "terrainDamage": true,
+        "minTempC": 5.1
+      },
+      "expected": {
+        "baseTotal": 15,
+        "coldBonus": 0,
+        "priority": 15,
+        "decision": "ineligible",
+        "missing": []
+      }
+    },
+    {
+      "name": "grid shindo=5弱未満 outage=0 terrain=false temp=null",
+      "kind": "grid",
+      "input": {
+        "shindo": "5弱未満",
+        "outageHouseholds": 0,
+        "terrainDamage": false,
+        "minTempC": null
+      },
+      "expected": {
+        "baseTotal": 0,
+        "coldBonus": null,
+        "priority": null,
+        "decision": "ineligible",
+        "missing": []
+      }
+    },
+    {
+      "name": "grid shindo=5弱未満 outage=0 terrain=false temp=4.9",
+      "kind": "grid",
+      "input": {
+        "shindo": "5弱未満",
+        "outageHouseholds": 0,
+        "terrainDamage": false,
+        "minTempC": 4.9
+      },
+      "expected": {
+        "baseTotal": 0,
+        "coldBonus": 2,
+        "priority": 2,
+        "decision": "ineligible",
+        "missing": []
+      }
+    },
+    {
+      "name": "grid shindo=5弱未満 outage=0 terrain=false temp=5",
+      "kind": "grid",
+      "input": {
+        "shindo": "5弱未満",
+        "outageHouseholds": 0,
+        "terrainDamage": false,
+        "minTempC": 5
+      },
+      "expected": {
+        "baseTotal": 0,
+        "coldBonus": 0,
+        "priority": 0,
+        "decision": "ineligible",
+        "missing": []
+      }
+    },
+    {
+      "name": "grid shindo=5弱未満 outage=0 terrain=false temp=5.1",
+      "kind": "grid",
+      "input": {
+        "shindo": "5弱未満",
+        "outageHouseholds": 0,
+        "terrainDamage": false,
+        "minTempC": 5.1
+      },
+      "expected": {
+        "baseTotal": 0,
+        "coldBonus": 0,
+        "priority": 0,
+        "decision": "ineligible",
+        "missing": []
+      }
+    },
+    {
+      "name": "grid shindo=5弱未満 outage=1 terrain=null temp=null",
+      "kind": "grid",
+      "input": {
+        "shindo": "5弱未満",
+        "outageHouseholds": 1,
+        "terrainDamage": null,
+        "minTempC": null
+      },
+      "expected": {
+        "baseTotal": null,
+        "coldBonus": null,
+        "priority": null,
+        "decision": "held",
+        "missing": ["terrain"]
+      }
+    },
+    {
+      "name": "grid shindo=5弱未満 outage=1 terrain=null temp=4.9",
+      "kind": "grid",
+      "input": {
+        "shindo": "5弱未満",
+        "outageHouseholds": 1,
+        "terrainDamage": null,
+        "minTempC": 4.9
+      },
+      "expected": {
+        "baseTotal": null,
+        "coldBonus": 2,
+        "priority": null,
+        "decision": "held",
+        "missing": ["terrain"]
+      }
+    },
+    {
+      "name": "grid shindo=5弱未満 outage=1 terrain=null temp=5",
+      "kind": "grid",
+      "input": {
+        "shindo": "5弱未満",
+        "outageHouseholds": 1,
+        "terrainDamage": null,
+        "minTempC": 5
+      },
+      "expected": {
+        "baseTotal": null,
+        "coldBonus": 0,
+        "priority": null,
+        "decision": "held",
+        "missing": ["terrain"]
+      }
+    },
+    {
+      "name": "grid shindo=5弱未満 outage=1 terrain=null temp=5.1",
+      "kind": "grid",
+      "input": {
+        "shindo": "5弱未満",
+        "outageHouseholds": 1,
+        "terrainDamage": null,
+        "minTempC": 5.1
+      },
+      "expected": {
+        "baseTotal": null,
+        "coldBonus": 0,
+        "priority": null,
+        "decision": "held",
+        "missing": ["terrain"]
+      }
+    },
+    {
+      "name": "grid shindo=5弱未満 outage=1 terrain=true temp=null",
+      "kind": "grid",
+      "input": {
+        "shindo": "5弱未満",
+        "outageHouseholds": 1,
+        "terrainDamage": true,
+        "minTempC": null
+      },
+      "expected": {
+        "baseTotal": 40,
+        "coldBonus": null,
+        "priority": null,
+        "decision": "ineligible",
+        "missing": []
+      }
+    },
+    {
+      "name": "grid shindo=5弱未満 outage=1 terrain=true temp=4.9",
+      "kind": "grid",
+      "input": {
+        "shindo": "5弱未満",
+        "outageHouseholds": 1,
+        "terrainDamage": true,
+        "minTempC": 4.9
+      },
+      "expected": {
+        "baseTotal": 40,
+        "coldBonus": 2,
+        "priority": 42,
+        "decision": "ineligible",
+        "missing": []
+      }
+    },
+    {
+      "name": "grid shindo=5弱未満 outage=1 terrain=true temp=5",
+      "kind": "grid",
+      "input": {
+        "shindo": "5弱未満",
+        "outageHouseholds": 1,
+        "terrainDamage": true,
+        "minTempC": 5
+      },
+      "expected": {
+        "baseTotal": 40,
+        "coldBonus": 0,
+        "priority": 40,
+        "decision": "ineligible",
+        "missing": []
+      }
+    },
+    {
+      "name": "grid shindo=5弱未満 outage=1 terrain=true temp=5.1",
+      "kind": "grid",
+      "input": {
+        "shindo": "5弱未満",
+        "outageHouseholds": 1,
+        "terrainDamage": true,
+        "minTempC": 5.1
+      },
+      "expected": {
+        "baseTotal": 40,
+        "coldBonus": 0,
+        "priority": 40,
+        "decision": "ineligible",
+        "missing": []
+      }
+    },
+    {
+      "name": "grid shindo=5弱未満 outage=1 terrain=false temp=null",
+      "kind": "grid",
+      "input": {
+        "shindo": "5弱未満",
+        "outageHouseholds": 1,
+        "terrainDamage": false,
+        "minTempC": null
+      },
+      "expected": {
+        "baseTotal": 25,
+        "coldBonus": null,
+        "priority": null,
+        "decision": "ineligible",
+        "missing": []
+      }
+    },
+    {
+      "name": "grid shindo=5弱未満 outage=1 terrain=false temp=4.9",
+      "kind": "grid",
+      "input": {
+        "shindo": "5弱未満",
+        "outageHouseholds": 1,
+        "terrainDamage": false,
+        "minTempC": 4.9
+      },
+      "expected": {
+        "baseTotal": 25,
+        "coldBonus": 2,
+        "priority": 27,
+        "decision": "ineligible",
+        "missing": []
+      }
+    },
+    {
+      "name": "grid shindo=5弱未満 outage=1 terrain=false temp=5",
+      "kind": "grid",
+      "input": {
+        "shindo": "5弱未満",
+        "outageHouseholds": 1,
+        "terrainDamage": false,
+        "minTempC": 5
+      },
+      "expected": {
+        "baseTotal": 25,
+        "coldBonus": 0,
+        "priority": 25,
+        "decision": "ineligible",
+        "missing": []
+      }
+    },
+    {
+      "name": "grid shindo=5弱未満 outage=1 terrain=false temp=5.1",
+      "kind": "grid",
+      "input": {
+        "shindo": "5弱未満",
+        "outageHouseholds": 1,
+        "terrainDamage": false,
+        "minTempC": 5.1
+      },
+      "expected": {
+        "baseTotal": 25,
+        "coldBonus": 0,
+        "priority": 25,
+        "decision": "ineligible",
+        "missing": []
+      }
+    },
+    {
+      "name": "grid shindo=5弱未満 outage=4800 terrain=null temp=null",
+      "kind": "grid",
+      "input": {
+        "shindo": "5弱未満",
+        "outageHouseholds": 4800,
+        "terrainDamage": null,
+        "minTempC": null
+      },
+      "expected": {
+        "baseTotal": null,
+        "coldBonus": null,
+        "priority": null,
+        "decision": "held",
+        "missing": ["terrain"]
+      }
+    },
+    {
+      "name": "grid shindo=5弱未満 outage=4800 terrain=null temp=4.9",
+      "kind": "grid",
+      "input": {
+        "shindo": "5弱未満",
+        "outageHouseholds": 4800,
+        "terrainDamage": null,
+        "minTempC": 4.9
+      },
+      "expected": {
+        "baseTotal": null,
+        "coldBonus": 2,
+        "priority": null,
+        "decision": "held",
+        "missing": ["terrain"]
+      }
+    },
+    {
+      "name": "grid shindo=5弱未満 outage=4800 terrain=null temp=5",
+      "kind": "grid",
+      "input": {
+        "shindo": "5弱未満",
+        "outageHouseholds": 4800,
+        "terrainDamage": null,
+        "minTempC": 5
+      },
+      "expected": {
+        "baseTotal": null,
+        "coldBonus": 0,
+        "priority": null,
+        "decision": "held",
+        "missing": ["terrain"]
+      }
+    },
+    {
+      "name": "grid shindo=5弱未満 outage=4800 terrain=null temp=5.1",
+      "kind": "grid",
+      "input": {
+        "shindo": "5弱未満",
+        "outageHouseholds": 4800,
+        "terrainDamage": null,
+        "minTempC": 5.1
+      },
+      "expected": {
+        "baseTotal": null,
+        "coldBonus": 0,
+        "priority": null,
+        "decision": "held",
+        "missing": ["terrain"]
+      }
+    },
+    {
+      "name": "grid shindo=5弱未満 outage=4800 terrain=true temp=null",
+      "kind": "grid",
+      "input": {
+        "shindo": "5弱未満",
+        "outageHouseholds": 4800,
+        "terrainDamage": true,
+        "minTempC": null
+      },
+      "expected": {
+        "baseTotal": 40,
+        "coldBonus": null,
+        "priority": null,
+        "decision": "ineligible",
+        "missing": []
+      }
+    },
+    {
+      "name": "grid shindo=5弱未満 outage=4800 terrain=true temp=4.9",
+      "kind": "grid",
+      "input": {
+        "shindo": "5弱未満",
+        "outageHouseholds": 4800,
+        "terrainDamage": true,
+        "minTempC": 4.9
+      },
+      "expected": {
+        "baseTotal": 40,
+        "coldBonus": 2,
+        "priority": 42,
+        "decision": "ineligible",
+        "missing": []
+      }
+    },
+    {
+      "name": "grid shindo=5弱未満 outage=4800 terrain=true temp=5",
+      "kind": "grid",
+      "input": {
+        "shindo": "5弱未満",
+        "outageHouseholds": 4800,
+        "terrainDamage": true,
+        "minTempC": 5
+      },
+      "expected": {
+        "baseTotal": 40,
+        "coldBonus": 0,
+        "priority": 40,
+        "decision": "ineligible",
+        "missing": []
+      }
+    },
+    {
+      "name": "grid shindo=5弱未満 outage=4800 terrain=true temp=5.1",
+      "kind": "grid",
+      "input": {
+        "shindo": "5弱未満",
+        "outageHouseholds": 4800,
+        "terrainDamage": true,
+        "minTempC": 5.1
+      },
+      "expected": {
+        "baseTotal": 40,
+        "coldBonus": 0,
+        "priority": 40,
+        "decision": "ineligible",
+        "missing": []
+      }
+    },
+    {
+      "name": "grid shindo=5弱未満 outage=4800 terrain=false temp=null",
+      "kind": "grid",
+      "input": {
+        "shindo": "5弱未満",
+        "outageHouseholds": 4800,
+        "terrainDamage": false,
+        "minTempC": null
+      },
+      "expected": {
+        "baseTotal": 25,
+        "coldBonus": null,
+        "priority": null,
+        "decision": "ineligible",
+        "missing": []
+      }
+    },
+    {
+      "name": "grid shindo=5弱未満 outage=4800 terrain=false temp=4.9",
+      "kind": "grid",
+      "input": {
+        "shindo": "5弱未満",
+        "outageHouseholds": 4800,
+        "terrainDamage": false,
+        "minTempC": 4.9
+      },
+      "expected": {
+        "baseTotal": 25,
+        "coldBonus": 2,
+        "priority": 27,
+        "decision": "ineligible",
+        "missing": []
+      }
+    },
+    {
+      "name": "grid shindo=5弱未満 outage=4800 terrain=false temp=5",
+      "kind": "grid",
+      "input": {
+        "shindo": "5弱未満",
+        "outageHouseholds": 4800,
+        "terrainDamage": false,
+        "minTempC": 5
+      },
+      "expected": {
+        "baseTotal": 25,
+        "coldBonus": 0,
+        "priority": 25,
+        "decision": "ineligible",
+        "missing": []
+      }
+    },
+    {
+      "name": "grid shindo=5弱未満 outage=4800 terrain=false temp=5.1",
+      "kind": "grid",
+      "input": {
+        "shindo": "5弱未満",
+        "outageHouseholds": 4800,
+        "terrainDamage": false,
+        "minTempC": 5.1
+      },
+      "expected": {
+        "baseTotal": 25,
+        "coldBonus": 0,
+        "priority": 25,
+        "decision": "ineligible",
+        "missing": []
+      }
+    },
+    {
+      "name": "grid shindo=null outage=null terrain=null temp=null",
+      "kind": "grid",
+      "input": {
+        "shindo": null,
+        "outageHouseholds": null,
+        "terrainDamage": null,
+        "minTempC": null
+      },
+      "expected": {
+        "baseTotal": null,
+        "coldBonus": null,
+        "priority": null,
+        "decision": "held",
+        "missing": ["shindo", "outage", "terrain"]
+      }
+    },
+    {
+      "name": "grid shindo=null outage=null terrain=null temp=4.9",
+      "kind": "grid",
+      "input": {
+        "shindo": null,
+        "outageHouseholds": null,
+        "terrainDamage": null,
+        "minTempC": 4.9
+      },
+      "expected": {
+        "baseTotal": null,
+        "coldBonus": 2,
+        "priority": null,
+        "decision": "held",
+        "missing": ["shindo", "outage", "terrain"]
+      }
+    },
+    {
+      "name": "grid shindo=null outage=null terrain=null temp=5",
+      "kind": "grid",
+      "input": {
+        "shindo": null,
+        "outageHouseholds": null,
+        "terrainDamage": null,
+        "minTempC": 5
+      },
+      "expected": {
+        "baseTotal": null,
+        "coldBonus": 0,
+        "priority": null,
+        "decision": "held",
+        "missing": ["shindo", "outage", "terrain"]
+      }
+    },
+    {
+      "name": "grid shindo=null outage=null terrain=null temp=5.1",
+      "kind": "grid",
+      "input": {
+        "shindo": null,
+        "outageHouseholds": null,
+        "terrainDamage": null,
+        "minTempC": 5.1
+      },
+      "expected": {
+        "baseTotal": null,
+        "coldBonus": 0,
+        "priority": null,
+        "decision": "held",
+        "missing": ["shindo", "outage", "terrain"]
+      }
+    },
+    {
+      "name": "grid shindo=null outage=null terrain=true temp=null",
+      "kind": "grid",
+      "input": {
+        "shindo": null,
+        "outageHouseholds": null,
+        "terrainDamage": true,
+        "minTempC": null
+      },
+      "expected": {
+        "baseTotal": null,
+        "coldBonus": null,
+        "priority": null,
+        "decision": "held",
+        "missing": ["shindo", "outage"]
+      }
+    },
+    {
+      "name": "grid shindo=null outage=null terrain=true temp=4.9",
+      "kind": "grid",
+      "input": {
+        "shindo": null,
+        "outageHouseholds": null,
+        "terrainDamage": true,
+        "minTempC": 4.9
+      },
+      "expected": {
+        "baseTotal": null,
+        "coldBonus": 2,
+        "priority": null,
+        "decision": "held",
+        "missing": ["shindo", "outage"]
+      }
+    },
+    {
+      "name": "grid shindo=null outage=null terrain=true temp=5",
+      "kind": "grid",
+      "input": {
+        "shindo": null,
+        "outageHouseholds": null,
+        "terrainDamage": true,
+        "minTempC": 5
+      },
+      "expected": {
+        "baseTotal": null,
+        "coldBonus": 0,
+        "priority": null,
+        "decision": "held",
+        "missing": ["shindo", "outage"]
+      }
+    },
+    {
+      "name": "grid shindo=null outage=null terrain=true temp=5.1",
+      "kind": "grid",
+      "input": {
+        "shindo": null,
+        "outageHouseholds": null,
+        "terrainDamage": true,
+        "minTempC": 5.1
+      },
+      "expected": {
+        "baseTotal": null,
+        "coldBonus": 0,
+        "priority": null,
+        "decision": "held",
+        "missing": ["shindo", "outage"]
+      }
+    },
+    {
+      "name": "grid shindo=null outage=null terrain=false temp=null",
+      "kind": "grid",
+      "input": {
+        "shindo": null,
+        "outageHouseholds": null,
+        "terrainDamage": false,
+        "minTempC": null
+      },
+      "expected": {
+        "baseTotal": null,
+        "coldBonus": null,
+        "priority": null,
+        "decision": "held",
+        "missing": ["shindo", "outage"]
+      }
+    },
+    {
+      "name": "grid shindo=null outage=null terrain=false temp=4.9",
+      "kind": "grid",
+      "input": {
+        "shindo": null,
+        "outageHouseholds": null,
+        "terrainDamage": false,
+        "minTempC": 4.9
+      },
+      "expected": {
+        "baseTotal": null,
+        "coldBonus": 2,
+        "priority": null,
+        "decision": "held",
+        "missing": ["shindo", "outage"]
+      }
+    },
+    {
+      "name": "grid shindo=null outage=null terrain=false temp=5",
+      "kind": "grid",
+      "input": {
+        "shindo": null,
+        "outageHouseholds": null,
+        "terrainDamage": false,
+        "minTempC": 5
+      },
+      "expected": {
+        "baseTotal": null,
+        "coldBonus": 0,
+        "priority": null,
+        "decision": "held",
+        "missing": ["shindo", "outage"]
+      }
+    },
+    {
+      "name": "grid shindo=null outage=null terrain=false temp=5.1",
+      "kind": "grid",
+      "input": {
+        "shindo": null,
+        "outageHouseholds": null,
+        "terrainDamage": false,
+        "minTempC": 5.1
+      },
+      "expected": {
+        "baseTotal": null,
+        "coldBonus": 0,
+        "priority": null,
+        "decision": "held",
+        "missing": ["shindo", "outage"]
+      }
+    },
+    {
+      "name": "grid shindo=null outage=0 terrain=null temp=null",
+      "kind": "grid",
+      "input": {
+        "shindo": null,
+        "outageHouseholds": 0,
+        "terrainDamage": null,
+        "minTempC": null
+      },
+      "expected": {
+        "baseTotal": null,
+        "coldBonus": null,
+        "priority": null,
+        "decision": "held",
+        "missing": ["shindo", "terrain"]
+      }
+    },
+    {
+      "name": "grid shindo=null outage=0 terrain=null temp=4.9",
+      "kind": "grid",
+      "input": {
+        "shindo": null,
+        "outageHouseholds": 0,
+        "terrainDamage": null,
+        "minTempC": 4.9
+      },
+      "expected": {
+        "baseTotal": null,
+        "coldBonus": 2,
+        "priority": null,
+        "decision": "held",
+        "missing": ["shindo", "terrain"]
+      }
+    },
+    {
+      "name": "grid shindo=null outage=0 terrain=null temp=5",
+      "kind": "grid",
+      "input": {
+        "shindo": null,
+        "outageHouseholds": 0,
+        "terrainDamage": null,
+        "minTempC": 5
+      },
+      "expected": {
+        "baseTotal": null,
+        "coldBonus": 0,
+        "priority": null,
+        "decision": "held",
+        "missing": ["shindo", "terrain"]
+      }
+    },
+    {
+      "name": "grid shindo=null outage=0 terrain=null temp=5.1",
+      "kind": "grid",
+      "input": {
+        "shindo": null,
+        "outageHouseholds": 0,
+        "terrainDamage": null,
+        "minTempC": 5.1
+      },
+      "expected": {
+        "baseTotal": null,
+        "coldBonus": 0,
+        "priority": null,
+        "decision": "held",
+        "missing": ["shindo", "terrain"]
+      }
+    },
+    {
+      "name": "grid shindo=null outage=0 terrain=true temp=null",
+      "kind": "grid",
+      "input": {
+        "shindo": null,
+        "outageHouseholds": 0,
+        "terrainDamage": true,
+        "minTempC": null
+      },
+      "expected": {
+        "baseTotal": null,
+        "coldBonus": null,
+        "priority": null,
+        "decision": "held",
+        "missing": ["shindo"]
+      }
+    },
+    {
+      "name": "grid shindo=null outage=0 terrain=true temp=4.9",
+      "kind": "grid",
+      "input": {
+        "shindo": null,
+        "outageHouseholds": 0,
+        "terrainDamage": true,
+        "minTempC": 4.9
+      },
+      "expected": {
+        "baseTotal": null,
+        "coldBonus": 2,
+        "priority": null,
+        "decision": "held",
+        "missing": ["shindo"]
+      }
+    },
+    {
+      "name": "grid shindo=null outage=0 terrain=true temp=5",
+      "kind": "grid",
+      "input": {
+        "shindo": null,
+        "outageHouseholds": 0,
+        "terrainDamage": true,
+        "minTempC": 5
+      },
+      "expected": {
+        "baseTotal": null,
+        "coldBonus": 0,
+        "priority": null,
+        "decision": "held",
+        "missing": ["shindo"]
+      }
+    },
+    {
+      "name": "grid shindo=null outage=0 terrain=true temp=5.1",
+      "kind": "grid",
+      "input": {
+        "shindo": null,
+        "outageHouseholds": 0,
+        "terrainDamage": true,
+        "minTempC": 5.1
+      },
+      "expected": {
+        "baseTotal": null,
+        "coldBonus": 0,
+        "priority": null,
+        "decision": "held",
+        "missing": ["shindo"]
+      }
+    },
+    {
+      "name": "grid shindo=null outage=0 terrain=false temp=null",
+      "kind": "grid",
+      "input": {
+        "shindo": null,
+        "outageHouseholds": 0,
+        "terrainDamage": false,
+        "minTempC": null
+      },
+      "expected": {
+        "baseTotal": null,
+        "coldBonus": null,
+        "priority": null,
+        "decision": "held",
+        "missing": ["shindo"]
+      }
+    },
+    {
+      "name": "grid shindo=null outage=0 terrain=false temp=4.9",
+      "kind": "grid",
+      "input": {
+        "shindo": null,
+        "outageHouseholds": 0,
+        "terrainDamage": false,
+        "minTempC": 4.9
+      },
+      "expected": {
+        "baseTotal": null,
+        "coldBonus": 2,
+        "priority": null,
+        "decision": "held",
+        "missing": ["shindo"]
+      }
+    },
+    {
+      "name": "grid shindo=null outage=0 terrain=false temp=5",
+      "kind": "grid",
+      "input": {
+        "shindo": null,
+        "outageHouseholds": 0,
+        "terrainDamage": false,
+        "minTempC": 5
+      },
+      "expected": {
+        "baseTotal": null,
+        "coldBonus": 0,
+        "priority": null,
+        "decision": "held",
+        "missing": ["shindo"]
+      }
+    },
+    {
+      "name": "grid shindo=null outage=0 terrain=false temp=5.1",
+      "kind": "grid",
+      "input": {
+        "shindo": null,
+        "outageHouseholds": 0,
+        "terrainDamage": false,
+        "minTempC": 5.1
+      },
+      "expected": {
+        "baseTotal": null,
+        "coldBonus": 0,
+        "priority": null,
+        "decision": "held",
+        "missing": ["shindo"]
+      }
+    },
+    {
+      "name": "grid shindo=null outage=1 terrain=null temp=null",
+      "kind": "grid",
+      "input": {
+        "shindo": null,
+        "outageHouseholds": 1,
+        "terrainDamage": null,
+        "minTempC": null
+      },
+      "expected": {
+        "baseTotal": null,
+        "coldBonus": null,
+        "priority": null,
+        "decision": "held",
+        "missing": ["shindo", "terrain"]
+      }
+    },
+    {
+      "name": "grid shindo=null outage=1 terrain=null temp=4.9",
+      "kind": "grid",
+      "input": {
+        "shindo": null,
+        "outageHouseholds": 1,
+        "terrainDamage": null,
+        "minTempC": 4.9
+      },
+      "expected": {
+        "baseTotal": null,
+        "coldBonus": 2,
+        "priority": null,
+        "decision": "held",
+        "missing": ["shindo", "terrain"]
+      }
+    },
+    {
+      "name": "grid shindo=null outage=1 terrain=null temp=5",
+      "kind": "grid",
+      "input": {
+        "shindo": null,
+        "outageHouseholds": 1,
+        "terrainDamage": null,
+        "minTempC": 5
+      },
+      "expected": {
+        "baseTotal": null,
+        "coldBonus": 0,
+        "priority": null,
+        "decision": "held",
+        "missing": ["shindo", "terrain"]
+      }
+    },
+    {
+      "name": "grid shindo=null outage=1 terrain=null temp=5.1",
+      "kind": "grid",
+      "input": {
+        "shindo": null,
+        "outageHouseholds": 1,
+        "terrainDamage": null,
+        "minTempC": 5.1
+      },
+      "expected": {
+        "baseTotal": null,
+        "coldBonus": 0,
+        "priority": null,
+        "decision": "held",
+        "missing": ["shindo", "terrain"]
+      }
+    },
+    {
+      "name": "grid shindo=null outage=1 terrain=true temp=null",
+      "kind": "grid",
+      "input": {
+        "shindo": null,
+        "outageHouseholds": 1,
+        "terrainDamage": true,
+        "minTempC": null
+      },
+      "expected": {
+        "baseTotal": null,
+        "coldBonus": null,
+        "priority": null,
+        "decision": "held",
+        "missing": ["shindo"]
+      }
+    },
+    {
+      "name": "grid shindo=null outage=1 terrain=true temp=4.9",
+      "kind": "grid",
+      "input": {
+        "shindo": null,
+        "outageHouseholds": 1,
+        "terrainDamage": true,
+        "minTempC": 4.9
+      },
+      "expected": {
+        "baseTotal": null,
+        "coldBonus": 2,
+        "priority": null,
+        "decision": "held",
+        "missing": ["shindo"]
+      }
+    },
+    {
+      "name": "grid shindo=null outage=1 terrain=true temp=5",
+      "kind": "grid",
+      "input": {
+        "shindo": null,
+        "outageHouseholds": 1,
+        "terrainDamage": true,
+        "minTempC": 5
+      },
+      "expected": {
+        "baseTotal": null,
+        "coldBonus": 0,
+        "priority": null,
+        "decision": "held",
+        "missing": ["shindo"]
+      }
+    },
+    {
+      "name": "grid shindo=null outage=1 terrain=true temp=5.1",
+      "kind": "grid",
+      "input": {
+        "shindo": null,
+        "outageHouseholds": 1,
+        "terrainDamage": true,
+        "minTempC": 5.1
+      },
+      "expected": {
+        "baseTotal": null,
+        "coldBonus": 0,
+        "priority": null,
+        "decision": "held",
+        "missing": ["shindo"]
+      }
+    },
+    {
+      "name": "grid shindo=null outage=1 terrain=false temp=null",
+      "kind": "grid",
+      "input": {
+        "shindo": null,
+        "outageHouseholds": 1,
+        "terrainDamage": false,
+        "minTempC": null
+      },
+      "expected": {
+        "baseTotal": null,
+        "coldBonus": null,
+        "priority": null,
+        "decision": "held",
+        "missing": ["shindo"]
+      }
+    },
+    {
+      "name": "grid shindo=null outage=1 terrain=false temp=4.9",
+      "kind": "grid",
+      "input": {
+        "shindo": null,
+        "outageHouseholds": 1,
+        "terrainDamage": false,
+        "minTempC": 4.9
+      },
+      "expected": {
+        "baseTotal": null,
+        "coldBonus": 2,
+        "priority": null,
+        "decision": "held",
+        "missing": ["shindo"]
+      }
+    },
+    {
+      "name": "grid shindo=null outage=1 terrain=false temp=5",
+      "kind": "grid",
+      "input": {
+        "shindo": null,
+        "outageHouseholds": 1,
+        "terrainDamage": false,
+        "minTempC": 5
+      },
+      "expected": {
+        "baseTotal": null,
+        "coldBonus": 0,
+        "priority": null,
+        "decision": "held",
+        "missing": ["shindo"]
+      }
+    },
+    {
+      "name": "grid shindo=null outage=1 terrain=false temp=5.1",
+      "kind": "grid",
+      "input": {
+        "shindo": null,
+        "outageHouseholds": 1,
+        "terrainDamage": false,
+        "minTempC": 5.1
+      },
+      "expected": {
+        "baseTotal": null,
+        "coldBonus": 0,
+        "priority": null,
+        "decision": "held",
+        "missing": ["shindo"]
+      }
+    },
+    {
+      "name": "grid shindo=null outage=4800 terrain=null temp=null",
+      "kind": "grid",
+      "input": {
+        "shindo": null,
+        "outageHouseholds": 4800,
+        "terrainDamage": null,
+        "minTempC": null
+      },
+      "expected": {
+        "baseTotal": null,
+        "coldBonus": null,
+        "priority": null,
+        "decision": "held",
+        "missing": ["shindo", "terrain"]
+      }
+    },
+    {
+      "name": "grid shindo=null outage=4800 terrain=null temp=4.9",
+      "kind": "grid",
+      "input": {
+        "shindo": null,
+        "outageHouseholds": 4800,
+        "terrainDamage": null,
+        "minTempC": 4.9
+      },
+      "expected": {
+        "baseTotal": null,
+        "coldBonus": 2,
+        "priority": null,
+        "decision": "held",
+        "missing": ["shindo", "terrain"]
+      }
+    },
+    {
+      "name": "grid shindo=null outage=4800 terrain=null temp=5",
+      "kind": "grid",
+      "input": {
+        "shindo": null,
+        "outageHouseholds": 4800,
+        "terrainDamage": null,
+        "minTempC": 5
+      },
+      "expected": {
+        "baseTotal": null,
+        "coldBonus": 0,
+        "priority": null,
+        "decision": "held",
+        "missing": ["shindo", "terrain"]
+      }
+    },
+    {
+      "name": "grid shindo=null outage=4800 terrain=null temp=5.1",
+      "kind": "grid",
+      "input": {
+        "shindo": null,
+        "outageHouseholds": 4800,
+        "terrainDamage": null,
+        "minTempC": 5.1
+      },
+      "expected": {
+        "baseTotal": null,
+        "coldBonus": 0,
+        "priority": null,
+        "decision": "held",
+        "missing": ["shindo", "terrain"]
+      }
+    },
+    {
+      "name": "grid shindo=null outage=4800 terrain=true temp=null",
+      "kind": "grid",
+      "input": {
+        "shindo": null,
+        "outageHouseholds": 4800,
+        "terrainDamage": true,
+        "minTempC": null
+      },
+      "expected": {
+        "baseTotal": null,
+        "coldBonus": null,
+        "priority": null,
+        "decision": "held",
+        "missing": ["shindo"]
+      }
+    },
+    {
+      "name": "grid shindo=null outage=4800 terrain=true temp=4.9",
+      "kind": "grid",
+      "input": {
+        "shindo": null,
+        "outageHouseholds": 4800,
+        "terrainDamage": true,
+        "minTempC": 4.9
+      },
+      "expected": {
+        "baseTotal": null,
+        "coldBonus": 2,
+        "priority": null,
+        "decision": "held",
+        "missing": ["shindo"]
+      }
+    },
+    {
+      "name": "grid shindo=null outage=4800 terrain=true temp=5",
+      "kind": "grid",
+      "input": {
+        "shindo": null,
+        "outageHouseholds": 4800,
+        "terrainDamage": true,
+        "minTempC": 5
+      },
+      "expected": {
+        "baseTotal": null,
+        "coldBonus": 0,
+        "priority": null,
+        "decision": "held",
+        "missing": ["shindo"]
+      }
+    },
+    {
+      "name": "grid shindo=null outage=4800 terrain=true temp=5.1",
+      "kind": "grid",
+      "input": {
+        "shindo": null,
+        "outageHouseholds": 4800,
+        "terrainDamage": true,
+        "minTempC": 5.1
+      },
+      "expected": {
+        "baseTotal": null,
+        "coldBonus": 0,
+        "priority": null,
+        "decision": "held",
+        "missing": ["shindo"]
+      }
+    },
+    {
+      "name": "grid shindo=null outage=4800 terrain=false temp=null",
+      "kind": "grid",
+      "input": {
+        "shindo": null,
+        "outageHouseholds": 4800,
+        "terrainDamage": false,
+        "minTempC": null
+      },
+      "expected": {
+        "baseTotal": null,
+        "coldBonus": null,
+        "priority": null,
+        "decision": "held",
+        "missing": ["shindo"]
+      }
+    },
+    {
+      "name": "grid shindo=null outage=4800 terrain=false temp=4.9",
+      "kind": "grid",
+      "input": {
+        "shindo": null,
+        "outageHouseholds": 4800,
+        "terrainDamage": false,
+        "minTempC": 4.9
+      },
+      "expected": {
+        "baseTotal": null,
+        "coldBonus": 2,
+        "priority": null,
+        "decision": "held",
+        "missing": ["shindo"]
+      }
+    },
+    {
+      "name": "grid shindo=null outage=4800 terrain=false temp=5",
+      "kind": "grid",
+      "input": {
+        "shindo": null,
+        "outageHouseholds": 4800,
+        "terrainDamage": false,
+        "minTempC": 5
+      },
+      "expected": {
+        "baseTotal": null,
+        "coldBonus": 0,
+        "priority": null,
+        "decision": "held",
+        "missing": ["shindo"]
+      }
+    },
+    {
+      "name": "grid shindo=null outage=4800 terrain=false temp=5.1",
+      "kind": "grid",
+      "input": {
+        "shindo": null,
+        "outageHouseholds": 4800,
+        "terrainDamage": false,
+        "minTempC": 5.1
+      },
+      "expected": {
+        "baseTotal": null,
+        "coldBonus": 0,
+        "priority": null,
+        "decision": "held",
+        "missing": ["shindo"]
+      }
+    }
+  ]
+}
