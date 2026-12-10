@@ -9,14 +9,14 @@
 
 ## 構成
 
-| パス               | 内容                                                                                                        | 状態                                                                              |
-| ------------------ | ----------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
-| `apps/web`         | React 19 / TypeScript / Vite / lism-css。世帯・店舗・ドナー／管理者の画面を1つにまとめる（Vercel 配信予定） | 起動画面と API 疎通表示のみ                                                       |
-| `apps/api`         | Hono。ローカルは Node、AWS では Lambda で動かす予定                                                         | `/health`、`/api/demo/runs`（採点・AI 抽出・Oracle 送信）                         |
-| `apps/cdk`         | AWS CDK（TypeScript）                                                                                       | **空のスタック。リソース未定義で、デプロイ可能な実装ではない**                    |
-| `packages/shared`  | 共有の型・定数（`HealthResponse`、ゾーンID と N03 コード）。ソースを直接参照する                            | 最小限                                                                            |
-| `packages/openapi` | OpenAPI 仕様（`openapi.yaml`）。クライアント生成の元                                                        | `/health` のみ                                                                    |
-| `docs/`            | 概要設計、実装計画、構成図                                                                                  | [overview](docs/overview.md) / [implementation-plan](docs/implementation-plan.md) |
+| パス               | 内容                                                                                                        | 状態                                                                                                                                                          |
+| ------------------ | ----------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `apps/web`         | React 19 / TypeScript / Vite / lism-css。世帯・店舗・ドナー／管理者の画面を1つにまとめる（Vercel 配信予定） | 起動画面と API 疎通表示のみ                                                                                                                                   |
+| `apps/api`         | Hono。ローカルは Node、AWS では Lambda で動かす予定                                                         | `/health`、`/api/demo/runs`（採点・AI 抽出・Oracle 送信）                                                                                                     |
+| `apps/cdk`         | AWS CDK（TypeScript）                                                                                       | **空のスタック。リソース未定義で、デプロイ可能な実装ではない**                                                                                                |
+| `packages/shared`  | 共有の型・定数（`HealthResponse`、ゾーンID と N03 コード）。ソースを直接参照する                            | 最小限                                                                                                                                                        |
+| `packages/openapi` | OpenAPI 仕様（`openapi.yaml`）。クライアント生成の元                                                        | `/health` のみ                                                                                                                                                |
+| `docs/`            | 概要設計、実装計画、脅威モデルと実運用条件、デモの台本、ZKP の仕様、構成図                                  | [overview](docs/overview.md) / [implementation-plan](docs/implementation-plan.md) / [threat-model](docs/threat-model.md) / [demo-script](docs/demo-script.md) |
 
 AWS 構成図: [PNG](docs/architecture/todoke-aws-architecture.png) / [draw.io](docs/architecture/todoke-aws-architecture.drawio)
 
@@ -39,8 +39,11 @@ pnpm test           # API の vitest
 pnpm build          # 全パッケージのビルド（web は dist/ を生成）
 pnpm check          # 上記を一括実行
 pnpm --filter @todoke/cdk synth   # CDK 合成（AWS 認証情報は不要）
+pnpm zk:test         # Noir 回路（世帯資格の ZKP）のテスト（要 nargo）
+pnpm lean:check      # Lean 4 の証明のビルドと、TS との共通ベクトル照合（要 Lean 4。`pnpm check` には含めない）
 pnpm --filter @todoke/api verify:testnet   # .env の Testnet アカウントを検証（公開情報のみ出力）
 pnpm --filter @todoke/api wallet:new XRPL_ORACLE_SEED   # Testnet ウォレット作成＋Faucet＋.env 追記（シード非表示）
+pnpm --filter @todoke/api settle:smoke      # 発券の裏付け→精算→期限後の返還を Testnet で通す（要 RLUSD、約3分）
 pnpm --filter @todoke/api oracle:smoke      # 採点→OracleSet 送信→読み戻しを Testnet で通す
 BEDROCK_MODEL_ID=jp.amazon.nova-2-lite-v1:0 pnpm --filter @todoke/api extract:smoke   # Bedrock（東京）の AI 抽出を実機で通す（要 aws login）
 ```
@@ -57,6 +60,19 @@ BEDROCK_MODEL_ID=jp.amazon.nova-2-lite-v1:0 pnpm --filter @todoke/api extract:sm
 lefthook は `pnpm install` の `prepare` で自動的に入る。設定は `lefthook.yml`。
 
 環境変数は `.env.example` を `.env.local` にコピーして設定する（`.env*` は git 管理外）。
+
+API の主な環境変数（値は `.env` に書き、リポジトリには入れない）:
+
+| 変数                                                           | 役割                                                                                                                                                                                          |
+| -------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ADMIN_API_TOKEN`                                              | 変更系リクエスト（POST）の認証用の秘密値。`NODE_ENV=production` で未設定だと API は起動しない。ローカルで未設定のときは認証なし（起動時に警告）。画面の「管理者トークン」欄に同じ値を入力する |
+| `CORS_ORIGINS`                                                 | ブラウザからの呼び出しを許可するオリジン（カンマ区切り）。既定は `http://localhost:5173`                                                                                                      |
+| `BEDROCK_MODEL_ID`                                             | 設定すると断水戸数を Bedrock の AI 抽出＋原文照合で求める（例: `jp.amazon.nova-2-lite-v1:0`、リージョンは `AWS_REGION`、既定 `ap-northeast-1`）                                               |
+| `XRPL_ORACLE_SEED`                                             | Oracle の送信元。未設定だと採点までで止まる                                                                                                                                                   |
+| `XRPL_PREFECTURE_SEED` / `XRPL_NGO_SEED` / `XRPL_SETTLER_SEED` | Escrow の拠出元（県・支援団体）と、精算・返還の手数料を払うウォレット。3つ揃うと発券の裏付けと精算が有効になる（`XRPL_SETTLER_SEED` 未設定時は `XRPL_SHOP_SEED`）                             |
+| `REQUIRE_ELIGIBILITY_PROOF`                                    | `1` で、発券に世帯資格の ZKP（[zkp-spec](docs/zkp-spec.md)）を必須にする。登録簿はインメモリで、再起動すると空になる                                                                          |
+| `TICKET_SIGNING_KEY`                                           | 支援パスの署名鍵（Ed25519、PKCS8 DER の base64）。未設定だと起動ごとの一時鍵                                                                                                                  |
+| `SETTLEMENT_GRACE_SECONDS`                                     | パス失効後、店が精算できる猶予（秒）。既定 3600                                                                                                                                               |
 
 ## 次に実装する一つ目の機能
 
