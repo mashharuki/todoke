@@ -1,11 +1,15 @@
 import { Lism, Stack, Text } from "lism-css/react";
-import { useEffect, useRef, useState } from "react";
-import { settleReceipts } from "./api-client";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { ApiRequestError, getReceiptStatus, settleReceipts } from "./api-client";
 import { apiBase, SHOP_STORAGE_KEY as SHOP_KEY } from "./config";
 import { acceptPurchase, type PurchaseOutcome } from "./offline/accept-purchase";
 import { fromMicro } from "./offline/amount";
 import { loadPublicKey } from "./offline/key-cache";
 import { type Receipt, RegisterStore } from "./offline/register-store";
+import { syncReceipts } from "./offline/sync";
+
+/** How often the register retries sending receipts that are not settled yet. */
+const SYNC_INTERVAL_MS = 15_000;
 
 const REASONS: Record<string, string> = {
   malformed: "パスの形式が正しくありません",
@@ -68,28 +72,55 @@ export function Register() {
     }
   }
 
-  /** Recovery: send every receipt to the settlement site. Safe to repeat (one payment per receipt). */
-  async function settle() {
+  const syncing = useRef(false);
+
+  /**
+   * Sends the receipts that are not settled yet and marks the ones the ledger shows as complete.
+   * Safe to run at any time and repeatedly: the server pays a receipt ID once.
+   */
+  const sync = useCallback(async () => {
+    if (!store || syncing.current) return;
+    syncing.current = true;
     try {
-      const r = await settleReceipts(
-        apiBase,
-        receipts.map((x) => ({
-          receiptId: x.receiptId,
-          ticketId: x.ticketId,
-          amount: fromMicro(x.amountMicro),
-        })),
+      const r = await syncReceipts(
+        store,
+        {
+          settle: (list) => settleReceipts(apiBase, list),
+          status: (id) => getReceiptStatus(apiBase, id),
+        },
+        Math.floor(Date.now() / 1000),
       );
+      setReceipts(await store.receipts());
+      if (r.pending === 0) return setSettleMessage(undefined);
+      const waiting = r.pending - r.settled;
       setSettleMessage(
-        `精算を受け付けました: 新規 ${r.accepted.length} 件／再開 ${r.resumed.length} 件／` +
-          `精算済み ${r.alreadySettled.length} 件／却下 ${r.rejected.length} 件` +
+        `精算: ${r.settled} 件が完了、${waiting} 件が待機中` +
           (r.rejected.length > 0
-            ? `（${r.rejected.map((x) => `${x.receiptId.slice(0, 8)}: ${x.reason}`).join(", ")}）`
-            : ""),
+            ? `（却下 ${r.rejected.length} 件: ${r.rejected.map((x) => `${x.receiptId.slice(0, 8)} ${x.reason}`).join(", ")}。あとで自動で再送します）`
+            : "。完了するまで自動で再送します"),
       );
-    } catch {
-      setSettleMessage("精算拠点に接続できません。つながる場所でもう一度送ってください");
+    } catch (e) {
+      setSettleMessage(
+        e instanceof ApiRequestError && e.code === "unauthorized"
+          ? e.message
+          : "精算拠点につながりません。つながり次第、自動で送ります",
+      );
+    } finally {
+      syncing.current = false;
     }
-  }
+  }, [store]);
+
+  // Send right away, whenever the browser comes back online, and then on a timer.
+  useEffect(() => {
+    if (!store) return;
+    void sync();
+    const timer = setInterval(() => void sync(), SYNC_INTERVAL_MS);
+    window.addEventListener("online", sync);
+    return () => {
+      clearInterval(timer);
+      window.removeEventListener("online", sync);
+    };
+  }, [store, sync]);
 
   return (
     <Stack g="20">
@@ -156,8 +187,12 @@ export function Register() {
       <Lism as="h3" fz="xl">
         受付記録（{receipts.length} 件）
       </Lism>
-      <button type="button" disabled={receipts.length === 0} onClick={settle}>
-        受付記録を精算拠点へ送る（復旧後）
+      <Text>
+        受付記録は、通信できるようになると自動で精算拠点へ送られます（15
+        秒ごとに、完了するまで再送）。
+      </Text>
+      <button type="button" disabled={receipts.length === 0} onClick={() => void sync()}>
+        今すぐ送る
       </button>
       {settleMessage && <Text role="status">{settleMessage}</Text>}
       <Stack as="ul" g="10">
@@ -165,6 +200,7 @@ export function Register() {
           <li key={r.receiptId}>
             {new Date(r.acceptedAt * 1000).toLocaleString("ja-JP")}　{fromMicro(r.amountMicro)}{" "}
             RLUSD （残高 {fromMicro(r.balanceAfterMicro)}）
+            {r.settledAt === undefined ? "精算待ち" : "✓ 精算済み"}
           </li>
         ))}
       </Stack>

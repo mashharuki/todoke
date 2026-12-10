@@ -115,6 +115,20 @@ export const settleReceipts = (
   fetchFn: typeof fetch = fetch,
 ) => call<SettleResult>(fetchFn, `${base}/api/demo/settlements`, json({ receipts }));
 
+/** How far one receipt's settlement has got on the ledger. undefined if the server does not know it. */
+export async function getReceiptStatus(
+  base: string,
+  receiptId: string,
+  fetchFn: typeof fetch = fetch,
+): Promise<{ units: number; finished: number; error?: string } | undefined> {
+  try {
+    return await call(fetchFn, `${base}/api/demo/receipts/${encodeURIComponent(receiptId)}`);
+  } catch (e) {
+    if (e instanceof ApiRequestError && e.status === 404) return undefined;
+    throw e;
+  }
+}
+
 /** The Keeper: asks the server to return expired, unused Escrows to their donors. */
 export const runExpiry = (base: string, fetchFn: typeof fetch = fetch) =>
   call<{ due: number }>(fetchFn, `${base}/api/demo/settlements/expire`, json({}));

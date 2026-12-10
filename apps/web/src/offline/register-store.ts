@@ -18,6 +18,8 @@ export type Receipt = {
   balanceAfterMicro: bigint;
   /** Unix seconds. */
   acceptedAt: number;
+  /** Unix seconds when the settlement site reported this receipt fully settled on the ledger. */
+  settledAt?: number;
 };
 
 export type AcceptResult =
@@ -144,6 +146,24 @@ export class RegisterStore {
       | TicketBalance
       | undefined;
     return stored?.remainingMicro ?? toMicro(payload.amount);
+  }
+
+  /** Receipts the settlement site has not yet confirmed as settled, oldest first. */
+  async unsettled(): Promise<Receipt[]> {
+    return (await this.receipts()).filter((r) => r.settledAt === undefined);
+  }
+
+  /** Marks receipts as settled, all in one transaction. Unknown IDs are ignored. */
+  async markSettled(receiptIds: string[], now: number): Promise<void> {
+    if (receiptIds.length === 0) return;
+    const tx = this.db.transaction(RECEIPTS, "readwrite");
+    const store = tx.objectStore(RECEIPTS);
+    const committed = done(tx);
+    for (const id of receiptIds) {
+      const receipt = (await request(store.get(id))) as Receipt | undefined;
+      if (receipt && receipt.settledAt === undefined) store.put({ ...receipt, settledAt: now });
+    }
+    await committed;
   }
 
   /** All accepted purchases, oldest first (for the settlement step). */
