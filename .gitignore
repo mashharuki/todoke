@@ -22,3 +22,9 @@ dist
 cdk.out
 *.tsbuildinfo
 .state
+
+# Lean build output
+lean/.lake
+
+# Noir build output
+circuits/*/target

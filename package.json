@@ -19,6 +19,9 @@
     "check": "pnpm lint && pnpm knip && pnpm dup && pnpm typecheck && pnpm test && pnpm build",
     "knip": "knip",
     "dup": "jscpd",
+    "zk:build": "cd circuits/eligibility && nargo compile && cp target/eligibility.json ../../packages/shared/zk/eligibility.json",
+    "zk:test": "cd circuits/eligibility && nargo test",
+    "lean:check": "cd lean && lake build && lake exe check-vectors ../packages/shared/vectors/scoring-v1.json",
     "prepare": "lefthook install"
   },
   "devDependencies": {
