@@ -3,8 +3,10 @@ import { serve } from "@hono/node-server";
 import { createApp } from "./app";
 import { createBedrockExtractor } from "./extraction/bedrock-extractor";
 import { XrplOraclePublisher } from "./oracle/xrpl-publisher";
+import { startKeeper } from "./settlement/keeper";
 import { XrplEscrowLedger } from "./settlement/ledger";
 import { FundingStore } from "./settlement/store";
+import { applyState, loadState, startAutosave } from "./state-file";
 import { loadTicketKeys } from "./ticket/keys";
 import { createEligibilityGate } from "./zk/eligibility";
 
@@ -86,6 +88,42 @@ console.log(
     ? "Ticket signing key loaded from TICKET_SIGNING_KEY"
     : "TICKET_SIGNING_KEY not set: using an ephemeral key (tickets stop verifying after restart)",
 );
+
+// STATE_FILE keeps the Escrow records, settled receipts, registry and used nullifiers across
+// restarts. Without it everything is in memory and a restart loses the Escrow references.
+const stateFile = process.env.STATE_FILE || undefined;
+const persisted = { funding: settlement?.store, eligibility };
+if (stateFile) {
+  const saved = loadState(stateFile);
+  if (saved) {
+    applyState(saved, persisted);
+    console.log(`State restored from ${stateFile}`);
+  }
+  const autosave = startAutosave({ path: stateFile, parts: persisted, intervalMs: 2000 });
+  const saveAndExit = () => {
+    autosave.flush();
+    process.exit(0);
+  };
+  process.on("SIGINT", saveAndExit);
+  process.on("SIGTERM", saveAndExit);
+  console.log(`State is saved to ${stateFile}`);
+} else {
+  console.log("STATE_FILE not set: state is kept in memory only (a restart loses it)");
+}
+
+// The Keeper returns expired, unused Escrows to the donors on its own.
+if (settlement) {
+  const seconds = Number(process.env.KEEPER_INTERVAL_SECONDS ?? 30);
+  if (Number.isFinite(seconds) && seconds > 0) {
+    startKeeper({
+      store: settlement.store,
+      ledger: settlement.ledger,
+      intervalMs: seconds * 1000,
+      onResult: (r) => console.log(`Keeper: returned ${r.cancelled}, failed ${r.failed}`),
+    });
+    console.log(`Keeper runs every ${seconds}s`);
+  }
+}
 
 serve(
   {

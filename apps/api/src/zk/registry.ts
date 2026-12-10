@@ -57,6 +57,13 @@ export class Registry {
     return { index: this.leaves.length - 1, leaf: newLeaf };
   }
 
+  /** Rebuilds the registry from saved leaves (after a restart). */
+  restore(leaves: readonly bigint[]): void {
+    this.leaves.length = 0;
+    this.leaves.push(...leaves);
+    this.cachedRoot = undefined;
+  }
+
   async root(): Promise<bigint> {
     this.cachedRoot ??= await merkleRoot(this.leaves, this.hash);
     return this.cachedRoot;
