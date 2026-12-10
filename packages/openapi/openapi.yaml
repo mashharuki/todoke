@@ -75,6 +75,81 @@ paths:
                 $ref: "#/components/schemas/DemoRun"
         "404":
           $ref: "#/components/responses/Error"
+  /api/demo/runs/{runId}/tickets:
+    post:
+      operationId: issueTicket
+      summary: Issue a signed pass bound to the confirmed Oracle entry
+      description: >
+        Issues only when the run's Oracle is confirmed on the ledger, the zone is granted, and the
+        value read back from the ledger equals the score. The token is the QR content:
+        base64url(payload JSON) + "." + base64url(Ed25519 signature).
+      parameters:
+        - name: runId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [zoneId, shop]
+              properties:
+                zoneId:
+                  $ref: "#/components/schemas/ZoneId"
+                shop:
+                  type: string
+                  description: XRPL address of the one shop that may accept the pass
+                ttlSeconds:
+                  type: integer
+                  minimum: 60
+                  maximum: 2592000
+                  default: 86400
+      responses:
+        "201":
+          description: The signed pass
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [token, payload]
+                properties:
+                  token:
+                    type: string
+                  payload:
+                    $ref: "#/components/schemas/TicketPayload"
+        "400":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+        "409":
+          description: Refused (oracle_not_confirmed, zone_not_granted, oracle_mismatch)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /api/demo/ticket-key:
+    get:
+      operationId: getTicketKey
+      summary: Public key a shop's register uses to verify passes offline
+      responses:
+        "200":
+          description: The public key
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [algorithm, publicKey]
+                properties:
+                  algorithm:
+                    type: string
+                    enum: [ed25519]
+                  publicKey:
+                    type: string
+                    description: Base64 of the SPKI DER
 components:
   responses:
     Error:
@@ -232,6 +307,59 @@ components:
               $ref: "#/components/schemas/RunStage"
             message:
               type: string
+    TicketPayload:
+      type: object
+      required:
+        [
+          v,
+          ticketId,
+          runId,
+          oracleSnapshotId,
+          policyVersion,
+          zoneId,
+          tier,
+          asset,
+          amount,
+          shop,
+          issuedAt,
+          expiresAt,
+        ]
+      properties:
+        v:
+          type: integer
+        ticketId:
+          type: string
+        runId:
+          type: string
+        oracleSnapshotId:
+          type: string
+          description: "<txHash>@<ledgerIndex> of the confirmed Oracle entry"
+        policyVersion:
+          type: string
+        zoneId:
+          $ref: "#/components/schemas/ZoneId"
+        tier:
+          type: string
+          enum: [basic, upper]
+        asset:
+          type: object
+          required: [currency, issuer]
+          properties:
+            currency:
+              type: string
+            issuer:
+              type: string
+        amount:
+          type: string
+          description: Decimal string of RLUSD (demo face value)
+        shop:
+          type: string
+        issuedAt:
+          type: integer
+          description: Unix seconds
+        expiresAt:
+          type: integer
+          description: Unix seconds
     OutageExtraction:
       type: object
       required: [zoneId, status, outageHouseholds]

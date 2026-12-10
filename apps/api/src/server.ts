@@ -3,6 +3,7 @@ import { serve } from "@hono/node-server";
 import { createApp } from "./app";
 import { createBedrockExtractor } from "./extraction/bedrock-extractor";
 import { XrplOraclePublisher } from "./oracle/xrpl-publisher";
+import { loadTicketKeys } from "./ticket/keys";
 
 const port = Number(process.env.PORT ?? 8787);
 const wssUrl = process.env.XRPL_TESTNET_WSS_URL ?? "wss://s.altnet.rippletest.net:51233";
@@ -27,6 +28,13 @@ console.log(
     : "BEDROCK_MODEL_ID not set: AI extraction disabled",
 );
 
-serve({ fetch: createApp({ publisher, extractor }).fetch, port }, (info) => {
+const ticketKeys = loadTicketKeys(process.env.TICKET_SIGNING_KEY);
+console.log(
+  ticketKeys.persistent
+    ? "Ticket signing key loaded from TICKET_SIGNING_KEY"
+    : "TICKET_SIGNING_KEY not set: using an ephemeral key (tickets stop verifying after restart)",
+);
+
+serve({ fetch: createApp({ publisher, extractor, ticketKeys }).fetch, port }, (info) => {
   console.log(`todoke-api listening on http://localhost:${info.port}`);
 });
