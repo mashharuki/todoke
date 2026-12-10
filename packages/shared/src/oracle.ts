@@ -48,6 +48,18 @@ export type OracleReceipt = {
   readBack?: { zoneId: ZoneId; priority: number }[];
 };
 
+/** How one zone's water-outage count was obtained from the source text. */
+export type OutageExtraction = {
+  zoneId: ZoneId;
+  status: "verified" | "held";
+  /** The verified count. `null` when held. */
+  outageHouseholds: number | null;
+  /** Why the value was held (verification failure, not extracted, extractor error). */
+  reason?: string;
+  /** Where a verified value was read from. */
+  source?: { page: number; quote: string };
+};
+
 export type DemoRun = {
   runId: string;
   datasetId: DatasetId;
@@ -57,6 +69,8 @@ export type DemoRun = {
   status: RunStage;
   stages: { stage: RunStage; status: "done" | "pending" | "failed" }[];
   scores: ZoneScore[];
+  /** Present when the outage counts came from AI extraction checked against the source text. */
+  extraction?: OutageExtraction[];
   oracle?: OracleReceipt;
   /** Set when a stage failed. */
   error?: { stage: RunStage; message: string };

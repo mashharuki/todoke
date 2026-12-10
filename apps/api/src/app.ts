@@ -1,12 +1,17 @@
 import type { HealthResponse } from "@todoke/shared";
 import { Hono } from "hono";
+import type { OutageExtractor } from "./extraction/bedrock-extractor";
 import type { OraclePublisher } from "./oracle/publisher";
 import { runsRoutes } from "./runs/routes";
 import { RunStore } from "./runs/store";
 
-export type AppDeps = { store?: RunStore; publisher?: OraclePublisher };
+export type AppDeps = {
+  store?: RunStore;
+  publisher?: OraclePublisher;
+  extractor?: OutageExtractor;
+};
 
-export function createApp({ store = new RunStore(), publisher }: AppDeps = {}): Hono {
+export function createApp({ store = new RunStore(), publisher, extractor }: AppDeps = {}): Hono {
   const app = new Hono();
 
   app.get("/health", (c) => {
@@ -14,7 +19,7 @@ export function createApp({ store = new RunStore(), publisher }: AppDeps = {}): 
     return c.json(body);
   });
 
-  app.route("/api/demo/runs", runsRoutes(store, publisher));
+  app.route("/api/demo/runs", runsRoutes(store, publisher, extractor));
 
   return app;
 }

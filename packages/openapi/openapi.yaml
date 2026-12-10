@@ -214,6 +214,13 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/ZoneScore"
+        extraction:
+          type: array
+          description: >
+            Present when the outage counts came from AI extraction checked against the
+            source text. A zone whose value failed verification is held.
+          items:
+            $ref: "#/components/schemas/OutageExtraction"
         oracle:
           $ref: "#/components/schemas/OracleReceipt"
         error:
@@ -224,6 +231,30 @@ components:
             stage:
               $ref: "#/components/schemas/RunStage"
             message:
+              type: string
+    OutageExtraction:
+      type: object
+      required: [zoneId, status, outageHouseholds]
+      properties:
+        zoneId:
+          type: string
+        status:
+          type: string
+          enum: [verified, held]
+        outageHouseholds:
+          type: [integer, "null"]
+          description: The verified count. Null when held.
+        reason:
+          type: string
+          description: Why the value was held.
+        source:
+          type: object
+          description: Where a verified value was read from.
+          required: [page, quote]
+          properties:
+            page:
+              type: integer
+            quote:
               type: string
     OracleReceipt:
       type: object

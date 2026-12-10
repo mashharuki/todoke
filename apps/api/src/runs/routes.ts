@@ -1,5 +1,7 @@
 import type { ApiError } from "@todoke/shared";
 import { Hono } from "hono";
+import type { OutageExtractor } from "../extraction/bedrock-extractor";
+import { extractOutages } from "../extraction/extract-outages";
 import type { OraclePublisher } from "../oracle/publisher";
 import { createRun } from "./create-run";
 import { publishRun } from "./publish-run";
@@ -10,7 +12,11 @@ function error(code: string, message: string): ApiError {
   return { error: { code, message } };
 }
 
-export function runsRoutes(store: RunStore, publisher?: OraclePublisher): Hono {
+export function runsRoutes(
+  store: RunStore,
+  publisher?: OraclePublisher,
+  extractor?: OutageExtractor,
+): Hono {
   const routes = new Hono();
 
   routes.post("/", async (c) => {
@@ -53,7 +59,13 @@ export function runsRoutes(store: RunStore, publisher?: OraclePublisher): Hono {
       }
     }
 
-    const run = createRun(datasetId);
+    const extracted = extractor ? await extractOutages(datasetId, extractor) : undefined;
+    // Extraction is async: re-check so concurrent requests with the same key share one run.
+    if (key !== undefined) {
+      const raced = store.getByIdempotencyKey(key);
+      if (raced) return c.json(raced, raced.datasetId === datasetId ? 200 : 409);
+    }
+    const run = createRun(datasetId, extracted);
     store.save(run, key);
     // Publish in the background; progress is visible via GET. (On Lambda this moves to Step Functions.)
     if (publisher) void publishRun(store, publisher, run.runId);
