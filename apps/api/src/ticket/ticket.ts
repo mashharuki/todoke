@@ -1,5 +1,15 @@
 import { type KeyObject, randomUUID, sign, verify } from "node:crypto";
-import { type DemoRun, RLUSD_TESTNET, type ZoneId } from "@todoke/shared";
+import {
+  checkTicketContext,
+  type DemoRun,
+  RLUSD_TESTNET,
+  refuseTicket,
+  splitTicketToken,
+  type TicketContext,
+  type TicketPayload,
+  type TicketVerifyResult,
+  type ZoneId,
+} from "@todoke/shared";
 import { z } from "zod";
 
 /**
@@ -23,9 +33,7 @@ const payloadSchema = z.strictObject({
   shop: z.string().min(1),
   issuedAt: z.number().int(),
   expiresAt: z.number().int(),
-});
-
-type TicketPayload = z.infer<typeof payloadSchema>;
+}) satisfies z.ZodType<TicketPayload>;
 
 type IssueRefusal =
   | "oracle-not-confirmed"
@@ -87,12 +95,6 @@ export function issueTicket(
   return { ok: true, payload, token: `${body}.${signature}` };
 }
 
-type VerifyFailure = "malformed" | "bad-signature" | "wrong-shop" | "expired";
-
-export type VerifyResult =
-  | { ok: true; payload: TicketPayload }
-  | { ok: false; reason: VerifyFailure };
-
 /**
  * Offline check done by the shop's register: needs only the issuer's public key,
  * the shop's own address, and the clock. No network access.
@@ -100,12 +102,12 @@ export type VerifyResult =
 export function verifyTicket(
   token: string,
   publicKey: KeyObject,
-  ctx: { shop: string; now: number },
-): VerifyResult {
-  const fail = (reason: VerifyFailure): VerifyResult => ({ ok: false, reason });
-  const parts = token.split(".");
-  const [body, signature] = parts;
-  if (parts.length !== 2 || !body || !signature) return fail("malformed");
+  ctx: TicketContext,
+): TicketVerifyResult {
+  const fail = refuseTicket;
+  const split = splitTicketToken(token);
+  if (!split) return fail("malformed");
+  const { body, signature } = split;
 
   let signatureOk = false;
   try {
@@ -129,7 +131,7 @@ export function verifyTicket(
   const parsed = payloadSchema.safeParse(json);
   if (!parsed.success) return fail("malformed");
   const payload = parsed.data;
-  if (payload.shop !== ctx.shop) return fail("wrong-shop");
-  if (ctx.now >= payload.expiresAt) return fail("expired");
+  const refusal = checkTicketContext(payload, ctx);
+  if (refusal) return fail(refusal);
   return { ok: true, payload };
 }

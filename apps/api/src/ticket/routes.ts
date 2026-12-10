@@ -3,6 +3,9 @@ import { Hono } from "hono";
 import { z } from "zod";
 import { describeIssue } from "../runs/schema";
 import type { RunStore } from "../runs/store";
+import type { SettlementDeps } from "../settlement/routes";
+import { fundTicket } from "../settlement/service";
+import { claimEligibility, type EligibilityGate, releaseClaim } from "../zk/eligibility";
 import { exportPublicKey, type TicketKeys } from "./keys";
 import { issueTicket } from "./ticket";
 
@@ -21,6 +24,15 @@ const issueRequestSchema = z.strictObject({
     .min(60)
     .max(30 * DAY_SECONDS)
     .default(DAY_SECONDS),
+  /** Eligibility proof. Required when the server enforces proofs, ignored otherwise. */
+  eligibility: z
+    .strictObject({
+      /** Base64 of the proof bytes. */
+      proof: z.string().min(1).max(60_000),
+      /** The proof's public inputs as 0x hex field elements. */
+      publicInputs: z.array(z.string().max(80)).length(5),
+    })
+    .optional(),
 });
 
 function error(code: string, message: string): ApiError {
@@ -31,6 +43,8 @@ export function ticketRoutes(
   store: RunStore,
   keys: TicketKeys,
   nowSeconds: () => number = () => Math.floor(Date.now() / 1000),
+  funding?: SettlementDeps,
+  eligibility?: EligibilityGate,
 ): Hono {
   const routes = new Hono();
 
@@ -53,6 +67,35 @@ export function ticketRoutes(
       return c.json(error("invalid_request", describeIssue(parsed.error)), 400);
     }
 
+    // With funding enabled, each pass locks real Escrows. Without proofs we only know the zone, so
+    // allow one pass per run and zone; with proofs the household's nullifier is the limit.
+    if (!eligibility && funding?.store.hasIssued(run.runId, parsed.data.zoneId)) {
+      return c.json(
+        error("ticket_already_issued", "A funded pass already exists for this run and zone"),
+        409,
+      );
+    }
+
+    let nullifier: string | undefined;
+    if (eligibility) {
+      if (!parsed.data.eligibility) {
+        return c.json(error("proof_required", "An eligibility proof is required"), 400);
+      }
+      const claim = await claimEligibility(eligibility, {
+        runId: run.runId,
+        zoneId: parsed.data.zoneId,
+        shop: parsed.data.shop,
+        proof: parsed.data.eligibility,
+      });
+      if (!claim.ok) {
+        return c.json(
+          error(claim.reason, `Eligibility refused: ${claim.reason}`),
+          claim.reason === "household_already_claimed" ? 409 : 403,
+        );
+      }
+      nullifier = claim.nullifier;
+    }
+
     const now = nowSeconds();
     const result = issueTicket(
       run,
@@ -65,13 +108,23 @@ export function ticketRoutes(
       keys.privateKey,
     );
     if (!result.ok) {
+      // The household did not get a pass: give its claim back so it can retry.
+      if (eligibility && nullifier) releaseClaim(eligibility, nullifier);
       const status = result.reason === "zone-not-in-run" ? 404 : 409;
       return c.json(
         error(result.reason.replaceAll("-", "_"), `Ticket refused: ${result.reason}`),
         status,
       );
     }
-    return c.json({ token: result.token, payload: result.payload }, 201);
+    if (funding) {
+      funding.store.registerTicket(result.payload);
+      // Lock the Escrows in the background; progress: GET /tickets/{ticketId}/funding.
+      void fundTicket(funding.store, funding.ledger, result.payload, funding.graceSeconds);
+    }
+    return c.json(
+      { token: result.token, payload: result.payload, funding: funding ? "pending" : "disabled" },
+      201,
+    );
   });
 
   return routes;

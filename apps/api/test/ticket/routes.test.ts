@@ -2,33 +2,15 @@ import { createPublicKey, generateKeyPairSync } from "node:crypto";
 import type { DemoRun } from "@todoke/shared";
 import { describe, expect, it } from "vitest";
 import { createApp } from "../../src/app";
-import { createRun } from "../../src/runs/create-run";
 import { RunStore } from "../../src/runs/store";
 import { exportPublicKey, loadTicketKeys } from "../../src/ticket/keys";
 import { verifyTicket } from "../../src/ticket/ticket";
+import { confirmedRun } from "../helpers/confirmed-run";
 
 const NOW = 1_800_000_000;
 const SHOP = "rPEPPER7kfTD9w2To4CQk6UCfuHM9c6GDY";
 
-function confirmed(): DemoRun {
-  const run = createRun("noto-full-v1");
-  return {
-    ...run,
-    status: "oracle-confirmed",
-    oracle: {
-      account: "rOracle",
-      documentId: 1,
-      txHash: "ABC",
-      lastUpdateTime: NOW,
-      ledgerIndex: 7,
-      readBack: run.scores.flatMap((s) =>
-        s.priority === null ? [] : [{ zoneId: s.zoneId, priority: s.priority }],
-      ),
-    },
-  };
-}
-
-function setup(run: DemoRun = confirmed()) {
+function setup(run: DemoRun = confirmedRun(NOW)) {
   const store = new RunStore();
   store.save(run);
   const ticketKeys = loadTicketKeys(undefined);
@@ -69,7 +51,7 @@ describe("POST /api/demo/runs/{runId}/tickets", () => {
   });
 
   it("409s while the Oracle is not confirmed", async () => {
-    const { post, run } = setup({ ...confirmed(), status: "scored" });
+    const { post, run } = setup({ ...confirmedRun(NOW), status: "scored" });
     const res = await post(run.runId, { zoneId: "NOTO-SUZU", shop: SHOP });
     expect(res.status).toBe(409);
     expect(await res.json()).toMatchObject({ error: { code: "oracle_not_confirmed" } });

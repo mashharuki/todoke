@@ -17,6 +17,8 @@ paths:
   /api/demo/runs:
     post:
       operationId: createDemoRun
+      security:
+        - adminBearer: []
       summary: Start a demo run from a fixed observation dataset
       description: >
         Scores every zone of the dataset and returns 202 immediately. When an Oracle
@@ -78,6 +80,8 @@ paths:
   /api/demo/runs/{runId}/tickets:
     post:
       operationId: issueTicket
+      security:
+        - adminBearer: []
       summary: Issue a signed pass bound to the confirmed Oracle entry
       description: >
         Issues only when the run's Oracle is confirmed on the ledger, the zone is granted, and the
@@ -108,6 +112,29 @@ paths:
                   minimum: 60
                   maximum: 2592000
                   default: 86400
+                eligibility:
+                  type: object
+                  additionalProperties: false
+                  required: [proof, publicInputs]
+                  description: >
+                    Zero-knowledge proof that the requester is a household registered for the
+                    zone. Required when the server runs with REQUIRE_ELIGIBILITY_PROOF=1. The
+                    server verifies it, then checks that its public inputs (registry root, zone,
+                    run, shop) are the ones it expects, and reserves the household's nullifier
+                    (one pass per household per run).
+                  properties:
+                    proof:
+                      type: string
+                      description: Base64 of the proof bytes
+                    publicInputs:
+                      type: array
+                      minItems: 5
+                      maxItems: 5
+                      items:
+                        type: string
+                      description: >
+                        0x hex field elements in this order: registry_root, zone_code, scope,
+                        context, nullifier
       responses:
         "201":
           description: The signed pass
@@ -115,8 +142,15 @@ paths:
             application/json:
               schema:
                 type: object
-                required: [token, payload]
+                required: [token, payload, funding]
                 properties:
+                  funding:
+                    type: string
+                    enum: [pending, disabled]
+                    description: >
+                      pending: one RLUSD Escrow per unit is being locked in the background
+                      (GET /api/demo/tickets/{ticketId}/funding). disabled: the server has no XRPL
+                      wallets configured, so the pass is not backed.
                   token:
                     type: string
                   payload:
@@ -126,11 +160,219 @@ paths:
         "404":
           $ref: "#/components/responses/Error"
         "409":
-          description: Refused (oracle_not_confirmed, zone_not_granted, oracle_mismatch)
+          description: >
+            Refused (oracle_not_confirmed, zone_not_granted, oracle_mismatch,
+            ticket_already_issued when funding is enabled)
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiError"
+  /api/demo/settlements:
+    post:
+      operationId: settleReceipts
+      security:
+        - adminBearer: []
+      summary: Settle the register's receipts to the shop (EscrowFinish per unit)
+      description: >
+        Each receipt settles at most once per receiptId: a repeat is reported as alreadySettled and
+        pays nothing more; an unfinished one is resumed. Only whole RLUSD units are accepted.
+        Finishing runs in the background; see GET /api/demo/receipts/{receiptId}.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [receipts]
+              properties:
+                receipts:
+                  type: array
+                  minItems: 1
+                  maxItems: 200
+                  items:
+                    type: object
+                    additionalProperties: false
+                    required: [receiptId, ticketId, amount]
+                    properties:
+                      receiptId:
+                        type: string
+                      ticketId:
+                        type: string
+                      amount:
+                        type: string
+      responses:
+        "202":
+          description: Plan accepted
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [accepted, resumed, alreadySettled, rejected]
+                properties:
+                  accepted:
+                    type: array
+                    items:
+                      type: string
+                  resumed:
+                    type: array
+                    items:
+                      type: string
+                  alreadySettled:
+                    type: array
+                    items:
+                      type: string
+                  rejected:
+                    type: array
+                    items:
+                      type: object
+                      required: [receiptId, reason]
+                      properties:
+                        receiptId:
+                          type: string
+                        reason:
+                          type: string
+                          enum:
+                            - unknown-ticket
+                            - not-funded
+                            - not-whole-unit
+                            - exceeds-funding
+                            - receipt-conflict
+        "400":
+          $ref: "#/components/responses/Error"
+        "503":
+          $ref: "#/components/responses/Error"
+  /api/demo/settlements/expire:
+    post:
+      operationId: expireEscrows
+      security:
+        - adminBearer: []
+      summary: Return expired, unused Escrows to their donors (EscrowCancel)
+      responses:
+        "202":
+          description: Number of Escrows due for return (cancelled in the background)
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [due]
+                properties:
+                  due:
+                    type: integer
+        "503":
+          $ref: "#/components/responses/Error"
+  /api/demo/dashboard:
+    get:
+      operationId: getDashboard
+      summary: Funding, settlement, expiry and return per funding source
+      description: >
+        Counts settlement units (1 unit = 1 RLUSD) per source as locked, expired (return not sent
+        yet), settled and returned, with the ledger transaction hash of every step.
+      responses:
+        "200":
+          description: The dashboard
+        "503":
+          $ref: "#/components/responses/Error"
+  /api/demo/receipts/{receiptId}:
+    get:
+      operationId: getReceiptSettlement
+      summary: Settlement progress of one receipt, with the ledger transaction hashes
+      parameters:
+        - name: receiptId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Receipt status
+        "404":
+          $ref: "#/components/responses/Error"
+        "503":
+          $ref: "#/components/responses/Error"
+  /api/demo/tickets/{ticketId}/funding:
+    get:
+      operationId: getTicketFunding
+      summary: Escrows backing a pass, per funding source, with transaction hashes
+      parameters:
+        - name: ticketId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Funding status
+        "404":
+          $ref: "#/components/responses/Error"
+        "503":
+          $ref: "#/components/responses/Error"
+  /api/demo/registry:
+    get:
+      operationId: getRegistry
+      summary: The household registry (public leaves and Merkle root)
+      description: >
+        A household downloads every leaf and builds its own Merkle path, so the server never
+        learns which leaf is asking. 503 when eligibility proofs are not enabled.
+      responses:
+        "200":
+          description: The registry
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [depth, root, leaves]
+                properties:
+                  depth:
+                    type: integer
+                  root:
+                    type: string
+                  leaves:
+                    type: array
+                    items:
+                      type: string
+        "503":
+          $ref: "#/components/responses/Error"
+    post:
+      operationId: registerHousehold
+      summary: Register a household's public commitment for a zone (registrar action)
+      security:
+        - adminBearer: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [commitment, zoneId]
+              properties:
+                commitment:
+                  type: string
+                  description: 0x hex field element, H(domain tag, secret). Reveals nothing about the secret.
+                zoneId:
+                  $ref: "#/components/schemas/ZoneId"
+      responses:
+        "201":
+          description: Registered
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [index, leaf, root]
+                properties:
+                  index:
+                    type: integer
+                  leaf:
+                    type: string
+                  root:
+                    type: string
+        "400":
+          $ref: "#/components/responses/Error"
+        "409":
+          $ref: "#/components/responses/Error"
+        "503":
+          $ref: "#/components/responses/Error"
   /api/demo/ticket-key:
     get:
       operationId: getTicketKey
@@ -151,6 +393,14 @@ paths:
                     type: string
                     description: Base64 of the SPKI DER
 components:
+  securitySchemes:
+    adminBearer:
+      type: http
+      scheme: bearer
+      description: >
+        Operator credential (ADMIN_API_TOKEN on the server). Required on every write request
+        (POST); reads are public. Write requests are also rate limited per client (429 with
+        Retry-After). When the server has no ADMIN_API_TOKEN (local development) writes are open.
   responses:
     Error:
       description: Error
