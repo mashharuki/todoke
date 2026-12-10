@@ -12,7 +12,7 @@
 | パス               | 内容                                                                                                        | 状態                                                                              |
 | ------------------ | ----------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
 | `apps/web`         | React 19 / TypeScript / Vite / lism-css。世帯・店舗・ドナー／管理者の画面を1つにまとめる（Vercel 配信予定） | 起動画面と API 疎通表示のみ                                                       |
-| `apps/api`         | Hono。ローカルは Node、AWS では Lambda で動かす予定                                                         | `GET /health` のみ                                                                |
+| `apps/api`         | Hono。ローカルは Node、AWS では Lambda で動かす予定                                                         | `/health`、`/api/demo/runs`（採点・AI 抽出・Oracle 送信）                         |
 | `apps/cdk`         | AWS CDK（TypeScript）                                                                                       | **空のスタック。リソース未定義で、デプロイ可能な実装ではない**                    |
 | `packages/shared`  | 共有の型・定数（`HealthResponse`、ゾーンID と N03 コード）。ソースを直接参照する                            | 最小限                                                                            |
 | `packages/openapi` | OpenAPI 仕様（`openapi.yaml`）。クライアント生成の元                                                        | `/health` のみ                                                                    |
@@ -42,6 +42,7 @@ pnpm --filter @todoke/cdk synth   # CDK 合成（AWS 認証情報は不要）
 pnpm --filter @todoke/api verify:testnet   # .env の Testnet アカウントを検証（公開情報のみ出力）
 pnpm --filter @todoke/api wallet:new XRPL_ORACLE_SEED   # Testnet ウォレット作成＋Faucet＋.env 追記（シード非表示）
 pnpm --filter @todoke/api oracle:smoke      # 採点→OracleSet 送信→読み戻しを Testnet で通す
+BEDROCK_MODEL_ID=jp.amazon.nova-2-lite-v1:0 pnpm --filter @todoke/api extract:smoke   # Bedrock（東京）の AI 抽出を実機で通す（要 aws login）
 ```
 
 ## 自動チェック（フック）
@@ -59,7 +60,7 @@ lefthook は `pnpm install` の `prepare` で自動的に入る。設定は `lef
 
 ## 次に実装する一つ目の機能
 
-**AI 抽出と原文照合（Bedrock）**。観測データ投入・固定式の採点・Testnet の `OracleSet` 送信と読み戻しは実装済み。詳細は [implementation-plan](docs/implementation-plan.md)。
+未定。観測データ投入、AI 抽出と原文照合（Bedrock）、固定式の採点、Testnet の `OracleSet` 送信と読み戻しは実装済み。残りの項目（Lean、ZKP、発券、圏外受付、精算・返還、ダッシュボード）は [implementation-plan](docs/implementation-plan.md) を参照。
 
 ## 新規実装と再利用の区別
 
