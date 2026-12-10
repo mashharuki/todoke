@@ -1,0 +1,10 @@
+name = "todoke"
+version = "0.1.0"
+defaultTargets = ["Todoke", "check-vectors"]
+
+[[lean_lib]]
+name = "Todoke"
+
+[[lean_exe]]
+name = "check-vectors"
+root = "Main"
