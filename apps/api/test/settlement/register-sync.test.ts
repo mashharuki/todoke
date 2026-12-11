@@ -16,7 +16,7 @@ import { jsonPoster } from "../helpers/http";
 import { signPass } from "../helpers/sign-pass";
 
 const NOW = 1_800_000_000;
-const SETTLE = NOW + 60; // past FinishAfter
+const SETTLE = NOW + 200; // past FinishAfter
 
 /** A register holding receipts, reduced to what the sync touches (no IndexedDB in this package). */
 function fakeRegister(receipts: { receiptId: string; units: number }[], token = "") {

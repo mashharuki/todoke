@@ -10,7 +10,7 @@ import type { FundingStore } from "../../src/settlement/store";
 import { FakeLedger } from "../helpers/fake-ledger";
 
 const NOW = 1_800_000_000;
-const SETTLE = NOW + 60;
+const SETTLE = NOW + 200; // past FinishAfter (20 s + 10 s per unit) plus the settle margin
 const receipt = (receiptId: string, amount: string) => ({ receiptId, ticketId: "t-1", amount });
 
 async function funded(make: (now: number) => FundingStore) {

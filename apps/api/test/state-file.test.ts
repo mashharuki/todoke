@@ -13,7 +13,7 @@ import { Registry } from "../src/zk/registry";
 import { FakeLedger } from "./helpers/fake-ledger";
 
 const NOW = 1_800_000_000;
-const SETTLE = NOW + 60;
+const SETTLE = NOW + 200; // past FinishAfter (20 s + 10 s per unit) plus the settle margin
 
 let dir: string;
 beforeEach(() => {

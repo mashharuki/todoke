@@ -12,6 +12,14 @@ const DEFAULT_SETTLEMENT_GRACE_SECONDS = 3600;
  */
 const FINISH_AFTER_SECONDS = 20;
 
+/**
+ * Escrows are created one after another and each waits for a validated ledger (a few seconds), so
+ * the last unit of a pass is created well after the first. Every unit gets this much extra time per
+ * unit of the pass; otherwise FinishAfter is already in the past for the later units and the ledger
+ * answers tecNO_PERMISSION (seen on Testnet with a 10-unit pass, 2026-12-11).
+ */
+const FINISH_AFTER_SECONDS_PER_UNIT = 10;
+
 export type UnitFunding = {
   source: FundingSource;
   amount: string;
@@ -34,7 +42,8 @@ export function fundingUnits(
   return Array.from({ length: units }, (_, i) => ({
     source: i < prefectureUnits ? "prefecture" : "ngo",
     amount: String(SETTLEMENT_UNIT),
-    finishAfterUnix: payload.issuedAt + FINISH_AFTER_SECONDS,
+    finishAfterUnix:
+      payload.issuedAt + FINISH_AFTER_SECONDS + FINISH_AFTER_SECONDS_PER_UNIT * units,
     cancelAfterUnix: payload.expiresAt + graceSeconds,
   }));
 }

@@ -107,7 +107,7 @@ describe("settlement and return", () => {
     await ctx.until(
       async () => ((await (await ctx.get(url)).json()) as { funding: string }).funding === "funded",
     );
-    ctx.clock.now = NOW + 60; // past FinishAfter: the Escrows can be finished
+    ctx.clock.now = NOW + 200; // past FinishAfter: the Escrows can be finished
     return { ...ctx, ticketId, token: body.token };
   }
 

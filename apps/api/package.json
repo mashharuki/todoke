@@ -11,6 +11,7 @@
     "test": "vitest run",
     "verify:testnet": "tsx --env-file=../../.env scripts/verify-testnet-account.ts",
     "wallet:new": "tsx --env-file=../../.env scripts/create-testnet-wallet.ts",
+    "derive:addresses": "tsx --env-file=../../.env scripts/derive-addresses.ts",
     "oracle:smoke": "tsx --env-file=../../.env scripts/oracle-smoke.ts",
     "trustline:rlusd": "tsx --env-file=../../.env scripts/set-rlusd-trustline.ts",
     "escrow:smoke": "tsx --env-file=../../.env scripts/escrow-smoke.ts",

@@ -15,7 +15,7 @@ import { FakeLedger } from "../helpers/fake-ledger";
 
 const NOW = 1_800_000_000;
 /** After FinishAfter (issuance + 20 s) plus the planning margin. */
-const SETTLE = NOW + 60;
+const SETTLE = NOW + 200; // past FinishAfter (20 s + 10 s per unit) plus the settle margin
 const SHOP = "rPEPPER7kfTD9w2To4CQk6UCfuHM9c6GDY";
 
 async function funded(payload = ticket()) {
@@ -67,6 +67,16 @@ describe("fundingUnits", () => {
     const [u] = fundingUnits(ticket(), 600);
     expect(u?.cancelAfterUnix).toBe(NOW + 3600 + 600);
     expect(u?.finishAfterUnix).toBeLessThan(u?.cancelAfterUnix ?? 0);
+  });
+
+  it("gives every unit time to be created in turn before FinishAfter, more for bigger passes", () => {
+    const small = fundingUnits(ticket({ amount: "1" }))[0];
+    const big = fundingUnits(ticket({ amount: "10" }));
+    const issuedAt = ticket().issuedAt;
+    // ten units are created one after another, a few seconds each: 20 s was not enough
+    expect((big[0]?.finishAfterUnix ?? 0) - issuedAt).toBeGreaterThanOrEqual(100);
+    expect(new Set(big.map((u) => u.finishAfterUnix)).size).toBe(1);
+    expect(big[0]?.finishAfterUnix).toBeGreaterThan(small?.finishAfterUnix ?? 0);
   });
 
   it("refuses a pass that is not a whole number of units", () => {
