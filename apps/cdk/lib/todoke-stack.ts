@@ -26,6 +26,8 @@ export type TodokeStackProps = StackProps & {
   corsOrigins: string[];
   /** Demo: how many synthetic households may register themselves. 0 = only the operator. */
   demoSelfRegistration: number;
+  /** Seconds the Escrows of a pass stay open for the shop after the pass expires, then go back. */
+  settlementGraceSeconds: number;
   /** Bedrock model (or inference profile) ID for AI extraction. Empty = extraction off. */
   bedrockModelId: string;
   /** Folder with the built Lambda bundle (`pnpm --filter @todoke/cdk build:lambda`). */
@@ -81,6 +83,7 @@ export class TodokeStack extends Stack {
       TABLE_NAME: table.tableName,
       REQUIRE_ELIGIBILITY_PROOF: "1",
       DEMO_SELF_REGISTRATION: String(props.demoSelfRegistration),
+      SETTLEMENT_GRACE_SECONDS: String(props.settlementGraceSeconds),
       BEDROCK_MODEL_ID: props.bedrockModelId,
       CORS_ORIGINS: props.corsOrigins.join(","),
       // The Testnet seeds and tokens are resolved by CloudFormation at deploy time, and only when
