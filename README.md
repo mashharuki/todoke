@@ -1,3 +1,18 @@
+![Todoke: aid that works even when the network doesn't](docs/assets/cover.png)
+
+> **English summary** — The Japanese README follows below. The live demo has an EN / 日本語 switch.
+
+**Todoke** turns disaster-relief money into _ration tickets_ that keep working when the network is down. After an earthquake, a household shows a pre-issued pass at a participating shop; the shop checks its signature **offline**, and is paid in RLUSD later, when connectivity returns. Donors (a prefecture and an NGO) can follow each of their units from funding to payout or refund on the XRPL ledger.
+
+- **Live demo:** https://todoke-gold.vercel.app/ (installable as a PWA; the register opens offline)
+- **Which XRPL primitive does what a database cannot?** Token Escrow (RLUSD) with `FinishAfter` / `CancelAfter`: the _ledger itself_ enforces when a shop may be paid and returns unused funds to the donor after expiry — even if the operator's servers are gone.
+- **The four layers:** (1) _eligibility_ — damage scored from a public report by AI, every number checked against the quoted source and recorded in an XRPL Oracle; household eligibility proven on the device with a Noir ZK proof (synthetic IDs only); (2) _payout_ — one RLUSD Escrow per unit; (3) _layered donors_ — prefecture and NGO funded separately and traced separately; (4) _expiry and return_ — a Keeper returns unused units to their donors. Verified end to end on XRPL Testnet.
+- **Three screens, one per role:** Operator (confirm the observation, follow the ledger) · Household (get a pass) · Shop (offline register).
+- **Limits, honestly:** the observation replays a fixed public report (no satellite data); identities are synthetic; shops self-report receipts. See [docs/threat-model.md](docs/threat-model.md).
+- **Built with AI tools** (Claude Code); design docs and rules are in `docs/` and `.claude/`. All code was written during the hackathon.
+
+---
+
 # Todoke（トドケ）
 
 **圏外でも、まず水を買える。店の代金は、つながる場所から払う。**

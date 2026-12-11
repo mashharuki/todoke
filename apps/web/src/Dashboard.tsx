@@ -7,14 +7,24 @@ import type {
 import { useCallback, useEffect, useState } from "react";
 import { ApiRequestError, getDashboard, runExpiry } from "./api-client";
 import { apiBase } from "./config";
+import { msg, useI18n } from "./i18n";
 
-const SOURCE_LABEL: Record<DashboardSource, string> = { prefecture: "県", ngo: "支援団体" };
+const SOURCE_LABEL: Record<DashboardSource, string> = {
+  prefecture: msg("県"),
+  ngo: msg("支援団体"),
+};
 const STATE_LABEL: Record<DashboardEscrow["status"], string> = {
-  creating: "作成中",
-  locked: "ロック済み（未使用）",
-  assigned: "精算中",
-  finished: "給付（店へ精算）",
-  cancelled: "返還済み",
+  creating: msg("作成中"),
+  locked: msg("ロック済み（未使用）"),
+  assigned: msg("精算中"),
+  finished: msg("給付（店へ精算）"),
+  cancelled: msg("返還済み"),
+};
+const KIND_LABEL: Record<keyof UnitCounts, string> = {
+  locked: msg("未使用"),
+  settled: msg("給付"),
+  expired: msg("失効"),
+  returned: msg("返還済み"),
 };
 const EXPLORER = "https://testnet.xrpl.org/transactions/";
 
@@ -30,27 +40,22 @@ function Hash({ label, hash }: { label: string; hash: string | undefined }) {
   );
 }
 
-const KIND_LABEL: Record<keyof UnitCounts, string> = {
-  locked: "未使用",
-  settled: "給付",
-  expired: "失効",
-  returned: "返還済み",
-};
-
 function Count({ n, kind }: { n: number; kind: keyof UnitCounts }) {
+  const { t } = useI18n();
   return (
-    <td data-kind={kind} data-zero={n === 0} data-label={KIND_LABEL[kind]}>
+    <td data-kind={kind} data-zero={n === 0} data-label={t(KIND_LABEL[kind])}>
       {n}
     </td>
   );
 }
 
 function CountsRow({ source, c }: { source: DashboardSource; c: UnitCounts }) {
+  const { t } = useI18n();
   return (
     <tr>
       <th scope="row">
         <span className="dot" data-source={source} />
-        {SOURCE_LABEL[source]}
+        {t(SOURCE_LABEL[source])}
       </th>
       <Count n={c.locked} kind="locked" />
       <Count n={c.settled} kind="settled" />
@@ -62,11 +67,15 @@ function CountsRow({ source, c }: { source: DashboardSource; c: UnitCounts }) {
 
 /** One square per settlement unit (1 RLUSD): its colour is the donor, its mark is what happened. */
 function Units({ escrows }: { escrows: DashboardEscrow[] }) {
+  const { t } = useI18n();
   const n = (f: (e: DashboardEscrow) => boolean) => escrows.filter(f).length;
-  const summary =
-    `${escrows.length} 単位（県 ${n((e) => e.source === "prefecture")}、` +
-    `支援団体 ${n((e) => e.source === "ngo")}、給付 ${n((e) => e.status === "finished")}、` +
-    `返還 ${n((e) => e.status === "cancelled")}）`;
+  const summary = t("{total} 単位（県 {pref}、支援団体 {ngo}、給付 {paid}、返還 {back}）", {
+    total: escrows.length,
+    pref: n((e) => e.source === "prefecture"),
+    ngo: n((e) => e.source === "ngo"),
+    paid: n((e) => e.status === "finished"),
+    back: n((e) => e.status === "cancelled"),
+  });
   return (
     <div className="units" role="img" aria-label={summary}>
       {escrows.map((e) => (
@@ -75,7 +84,7 @@ function Units({ escrows }: { escrows: DashboardEscrow[] }) {
           className="unit"
           data-source={e.source}
           data-state={e.status}
-          title={`${SOURCE_LABEL[e.source]}／${STATE_LABEL[e.status]}`}
+          title={`${t(SOURCE_LABEL[e.source])} / ${t(STATE_LABEL[e.status])}`}
         />
       ))}
     </div>
@@ -83,9 +92,11 @@ function Units({ escrows }: { escrows: DashboardEscrow[] }) {
 }
 
 export function Dashboard() {
+  const { t } = useI18n();
   const [data, setData] = useState<DashboardData>();
   const [message, setMessage] = useState<string>();
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the poll must not restart when the language changes
   const refresh = useCallback(async () => {
     try {
       setData(await getDashboard(apiBase));
@@ -93,8 +104,8 @@ export function Dashboard() {
     } catch (e) {
       setMessage(
         e instanceof ApiRequestError && e.status === 503
-          ? "API に XRPL のウォレットが設定されていないため、資金の追跡は無効です"
-          : "ダッシュボードを取得できません",
+          ? t("API に XRPL のウォレットが設定されていないため、資金の追跡は無効です")
+          : t("ダッシュボードを取得できません"),
       );
     }
   }, []);
@@ -108,10 +119,10 @@ export function Dashboard() {
   async function expire() {
     try {
       const { due } = await runExpiry(apiBase);
-      setMessage(`期限切れの ${due} 単位の返還を開始しました`);
+      setMessage(t("期限切れの {due} 単位の返還を開始しました", { due }));
       setTimeout(refresh, 3000);
     } catch {
-      setMessage("返還を開始できません");
+      setMessage(t("返還を開始できません"));
     }
   }
 
@@ -119,40 +130,43 @@ export function Dashboard() {
     <section className="sheet sheet--wide">
       <div className="sheet__head">
         <span className="sheet__no" aria-hidden="true">
-          弐
+          2
         </span>
-        <h2>台帳（拠出元別、1 単位 = 1 RLUSD）</h2>
-        <span className="sheet__where">台帳（XRPL）</span>
+        <h2>{t("台帳（拠出元別、1 単位 = 1 RLUSD）")}</h2>
+        <span className="sheet__where">{t("台帳（XRPL）")}</span>
       </div>
       <p className="sheet__sub">
-        県と支援団体の拠出が、誰の分として、いつ給付され、いつ戻ったか。取引ハッシュから、台帳で確かめられる。
+        {t(
+          "県と支援団体の拠出が、誰の分として、いつ給付され、いつ戻ったか。取引ハッシュから、台帳で確かめられる。",
+        )}
       </p>
 
       <div className="stack">
         <div className="ticket-actions">
           <button type="button" className="ghost danger" onClick={expire}>
-            期限切れの未使用分を返還する
+            {t("期限切れの未使用分を返還する")}
           </button>
-          <span className="hint">毎分、自動でも返還されます。</span>
-          <ul className="legend" aria-label="凡例">
+          <span className="hint">{t("毎分、自動でも返還されます。")}</span>
+          <ul className="legend" aria-label={t("凡例")}>
             <li>
-              <span className="dot" data-source="prefecture" />県
+              <span className="dot" data-source="prefecture" />
+              {t("県")}
             </li>
             <li>
               <span className="dot" data-source="ngo" />
-              支援団体
+              {t("支援団体")}
             </li>
             <li>
               <span className="unit" data-source="prefecture" data-state="locked" />
-              ロック済み
+              {t("ロック済み")}
             </li>
             <li>
               <span className="unit" data-source="prefecture" data-state="finished" />
-              給付
+              {t("給付")}
             </li>
             <li>
               <span className="unit" data-source="prefecture" data-state="cancelled" />
-              返還
+              {t("返還")}
             </li>
           </ul>
         </div>
@@ -167,11 +181,11 @@ export function Dashboard() {
             <table className="ledger">
               <thead>
                 <tr>
-                  <th>拠出元</th>
-                  <th>配分済み（未使用）</th>
-                  <th>給付（店へ精算）</th>
-                  <th>失効（返還待ち）</th>
-                  <th>返還済み</th>
+                  <th>{t("拠出元")}</th>
+                  <th>{t("配分済み（未使用）")}</th>
+                  <th>{t("給付（店へ精算）")}</th>
+                  <th>{t("失効（返還待ち）")}</th>
+                  <th>{t("返還済み")}</th>
                 </tr>
               </thead>
               <tbody>
@@ -182,33 +196,38 @@ export function Dashboard() {
             </table>
 
             {data.tickets.length === 0 && (
-              <p className="empty">まだ支援パスは発行されていません。</p>
+              <p className="empty">{t("まだ支援パスは発行されていません。")}</p>
             )}
             <div className="tickets">
-              {data.tickets.map((t) => (
-                <article key={t.ticketId} className="entry">
+              {data.tickets.map((x) => (
+                <article key={x.ticketId} className="entry">
                   <div className="entry__head">
                     <b>
-                      {t.zoneId}／{t.amount} RLUSD（{t.tier}）
+                      {x.zoneId} / {x.amount} RLUSD ({x.tier})
                     </b>
-                    <span className="entry__funding" data-funding={t.funding}>
-                      裏付け: {t.funding}
+                    <span className="entry__funding" data-funding={x.funding}>
+                      {t("裏付け: {state}", { state: x.funding })}
                     </span>
                   </div>
-                  <Units escrows={t.escrows} />
+                  <Units escrows={x.escrows} />
                   <p className="entry__split">
-                    県 給付 {t.bySource.prefecture.settled}・返還 {t.bySource.prefecture.returned}
-                    ／支援団体 給付 {t.bySource.ngo.settled}・返還 {t.bySource.ngo.returned}
+                    {t("県 給付 {a}・返還 {b}／支援団体 給付 {c}・返還 {d}", {
+                      a: x.bySource.prefecture.settled,
+                      b: x.bySource.prefecture.returned,
+                      c: x.bySource.ngo.settled,
+                      d: x.bySource.ngo.returned,
+                    })}
                   </p>
-                  <p className="mono">Oracle {t.oracleSnapshotId}</p>
+                  <p className="mono">Oracle {x.oracleSnapshotId}</p>
                   <details>
-                    <summary>確定した取引（{t.escrows.length} 単位）</summary>
+                    <summary>{t("確定した取引（{n} 単位）", { n: x.escrows.length })}</summary>
                     <ul>
-                      {t.escrows.map((e) => (
+                      {x.escrows.map((e) => (
                         <li key={e.createTxHash}>
-                          {SOURCE_LABEL[e.source]}: <Hash label="拠出" hash={e.createTxHash} />
-                          <Hash label="精算" hash={e.finishTxHash} />
-                          <Hash label="返還" hash={e.cancelTxHash} />
+                          {t(SOURCE_LABEL[e.source])}:{" "}
+                          <Hash label={t("拠出")} hash={e.createTxHash} />
+                          <Hash label={t("精算")} hash={e.finishTxHash} />
+                          <Hash label={t("返還")} hash={e.cancelTxHash} />
                         </li>
                       ))}
                     </ul>

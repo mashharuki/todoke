@@ -1,7 +1,11 @@
 import type { TicketPayload } from "@todoke/shared";
 import { useEffect, useState } from "react";
+import { msg, useI18n } from "./i18n";
 
-const TIER_LABEL: Record<TicketPayload["tier"], string> = { basic: "基本", upper: "上乗せ" };
+const TIER_LABEL: Record<TicketPayload["tier"], string> = {
+  basic: msg("基本"),
+  upper: msg("上乗せ"),
+};
 
 /** Seconds left until `expiresAt` (unix seconds), updated every second. */
 function useSecondsLeft(expiresAt: number): number {
@@ -26,10 +30,13 @@ function clock(seconds: number): string {
 
 /** The issued pass, shown as a perforated ration ticket with a live countdown to its expiry. */
 export function PassTicket({ token, payload }: { token: string; payload: TicketPayload }) {
+  const { t, lang } = useI18n();
   const left = useSecondsLeft(payload.expiresAt);
   const expired = left === 0;
   const low = !expired && left <= 30;
   const [copied, setCopied] = useState(false);
+  const locale = lang === "ja" ? "ja-JP" : "en-GB";
+  const expiry = new Date(payload.expiresAt * 1000).toLocaleString(locale);
 
   async function copy() {
     await navigator.clipboard.writeText(token);
@@ -41,23 +48,23 @@ export function PassTicket({ token, payload }: { token: string; payload: TicketP
     <div className="stack">
       <div className="ticket" data-tier={payload.tier} data-expired={expired}>
         <div className="ticket__main">
-          <div className="ticket__kicker">配給券 ／ TODOKE PASS</div>
+          <div className="ticket__kicker">{t("配給券 ／ TODOKE PASS")}</div>
           <div className="ticket__amount">
             <b>{payload.amount}</b>
             <span>RLUSD</span>
           </div>
           <dl>
-            <dt>ゾーン</dt>
+            <dt>{t("ゾーン")}</dt>
             <dd>{payload.zoneId}</dd>
-            <dt>使える店</dt>
+            <dt>{t("使える店")}</dt>
             <dd>{payload.shop}</dd>
-            <dt>有効期限</dt>
-            <dd>{new Date(payload.expiresAt * 1000).toLocaleString("ja-JP")}</dd>
+            <dt>{t("有効期限")}</dt>
+            <dd>{expiry}</dd>
           </dl>
         </div>
         <div className="ticket__stub">
           <div>
-            <small>{expired ? "期限切れ" : low ? "あとわずか" : "残り"}</small>
+            <small>{expired ? t("期限切れ") : low ? t("あとわずか") : t("残り")}</small>
             <span className="ticket__clock" data-low={low}>
               {clock(left)}
             </span>
@@ -66,37 +73,40 @@ export function PassTicket({ token, payload }: { token: string; payload: TicketP
         <div className="stamp" aria-hidden="true">
           {expired ? (
             <>
-              失効
+              {t("失効")}
               <br />
-              返還へ
+              {t("返還へ")}
             </>
           ) : (
             <>
-              {TIER_LABEL[payload.tier]}
+              {t(TIER_LABEL[payload.tier])}
               <br />
-              給付
+              {t("給付")}
             </>
           )}
         </div>
       </div>
       <p className="hint">
-        発行しました: {payload.amount} RLUSD（{payload.tier}）／有効期限{" "}
-        {new Date(payload.expiresAt * 1000).toLocaleString("ja-JP")}
+        {t("発行しました: {amount} RLUSD（{tier}）／有効期限 {expiry}", {
+          amount: payload.amount,
+          tier: payload.tier,
+          expiry,
+        })}
       </p>
       <div className="ticket-actions">
         <button type="button" className="ghost" onClick={copy}>
-          コピー
+          {t("コピー")}
         </button>
-        <span className="hint">→ 店舗の画面のレジに、貼り付けます。</span>
+        <span className="hint">{t("→ 店舗の画面のレジに、貼り付けます。")}</span>
         {copied && (
           <span className="copied" role="status">
-            コピーしました
+            {t("コピーしました")}
           </span>
         )}
       </div>
       <details>
-        <summary>QR の中身（文字列）を見る</summary>
-        <p className="hint">QR 画像は未実装です。この文字列が、QR の中身にあたります。</p>
+        <summary>{t("QR の中身（文字列）を見る")}</summary>
+        <p className="hint">{t("QR 画像は未実装です。この文字列が、QR の中身にあたります。")}</p>
         <textarea readOnly rows={4} value={token} spellCheck={false} />
       </details>
     </div>

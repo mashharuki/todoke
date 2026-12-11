@@ -1,10 +1,11 @@
 import type { DemoRun } from "@todoke/shared";
+import { msg, useI18n } from "./i18n";
 
 const STAGE_LABEL: Record<string, string> = {
-  received: "受信",
-  scored: "採点",
-  "oracle-submitted": "Oracle 送信",
-  "oracle-confirmed": "Oracle 確定・読み戻し",
+  received: msg("受信"),
+  scored: msg("採点"),
+  "oracle-submitted": msg("Oracle 送信"),
+  "oracle-confirmed": msg("Oracle 確定・読み戻し"),
 };
 
 /**
@@ -12,13 +13,14 @@ const STAGE_LABEL: Record<string, string> = {
  * the outage count, and the Oracle transaction. `compact` is for households: just the zones.
  */
 export function RunResult({ run, compact = false }: { run: DemoRun; compact?: boolean }) {
+  const { t } = useI18n();
   return (
     <div className="stack">
       {!compact && (
-        <ol className="steps" aria-label="進捗">
+        <ol className="steps" aria-label={t("進捗")}>
           {run.stages.map((s) => (
             <li key={s.stage} data-done={s.status === "done"}>
-              {STAGE_LABEL[s.stage] ?? s.stage}
+              {STAGE_LABEL[s.stage] ? t(STAGE_LABEL[s.stage] as string) : s.stage}
               {s.status === "done" && <span className="visually-hidden"> ✓</span>}
             </li>
           ))}
@@ -32,31 +34,36 @@ export function RunResult({ run, compact = false }: { run: DemoRun; compact?: bo
               <div className="zone__name">
                 <span>{s.zoneId}</span>
                 {s.decision.status === "granted" ? (
-                  <span className={`chip chip--${s.decision.tier}`}>給付 {s.decision.tier}</span>
+                  <span className={`chip chip--${s.decision.tier}`}>
+                    {t("給付 {tier}", { tier: s.decision.tier })}
+                  </span>
                 ) : (
                   <span className="chip chip--held">
                     {s.decision.status === "held"
-                      ? `保留（${s.decision.missing.join(", ")}）`
-                      : "対象外"}
+                      ? t("保留（{missing}）", { missing: s.decision.missing.join(", ") })
+                      : t("対象外")}
                   </span>
                 )}
               </div>
               <div className="zone__score">
                 <b>{s.priority ?? "—"}</b>
-                <span>優先度</span>
+                <span>{t("優先度")}</span>
               </div>
               {ex && (
                 <p>
-                  {s.zoneId} 断水:{" "}
+                  {t("{zone} 断水:", { zone: s.zoneId })}{" "}
                   {ex.status === "verified" ? (
                     <>
-                      <b>{ex.outageHouseholds} 戸</b>{" "}
+                      <b>{t("{n} 戸", { n: ex.outageHouseholds ?? 0 })}</b>{" "}
                       <span className="verified">
-                        （原文 p.{ex.source?.page}「{ex.source?.quote}」と一致）
+                        {t("（原文 p.{page}「{quote}」と一致）", {
+                          page: ex.source?.page ?? "",
+                          quote: ex.source?.quote ?? "",
+                        })}
                       </span>
                     </>
                   ) : (
-                    `保留（${ex.reason}）`
+                    t("保留（{reason}）", { reason: ex.reason ?? "" })
                   )}
                 </p>
               )}
@@ -66,13 +73,14 @@ export function RunResult({ run, compact = false }: { run: DemoRun; compact?: bo
       </div>
       {!compact && run.oracle && (
         <p className="mono">
-          Oracle 取引: {run.oracle.txHash}
-          {run.oracle.ledgerIndex !== undefined && `（台帳 ${run.oracle.ledgerIndex}）`}
+          {t("Oracle 取引: {tx}", { tx: run.oracle.txHash })}
+          {run.oracle.ledgerIndex !== undefined &&
+            t("（台帳 {ledger}）", { ledger: run.oracle.ledgerIndex })}
         </p>
       )}
       {run.error && (
         <p className="note" role="alert">
-          失敗: {run.error.message}
+          {t("失敗: {message}", { message: run.error.message })}
         </p>
       )}
     </div>

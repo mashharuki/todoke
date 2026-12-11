@@ -1,8 +1,8 @@
 {
-  "name": "Todoke｜圏外でも、まず水を買える",
+  "name": "Todoke｜Aid that works offline",
   "short_name": "Todoke",
-  "description": "圏外でも使える支援パス。店の代金は、つながる場所から払う。",
-  "lang": "ja",
+  "description": "Aid passes that work offline, settled later on XRPL. 圏外でも使える支援パス。",
+  "lang": "en",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
@@ -10,20 +10,45 @@
   "background_color": "#f3eee3",
   "theme_color": "#f3eee3",
   "icons": [
-    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
-    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" },
-    { "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
   ],
   "shortcuts": [
     {
-      "name": "店舗のレジ",
+      "name": "Shop register / 店舗のレジ",
       "url": "/#/shop",
-      "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }]
+      "icons": [
+        {
+          "src": "/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
     },
     {
-      "name": "世帯のパス",
+      "name": "Aid pass / 世帯のパス",
       "url": "/#/household",
-      "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }]
+      "icons": [
+        {
+          "src": "/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
     }
   ]
 }

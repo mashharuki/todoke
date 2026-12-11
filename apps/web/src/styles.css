@@ -1730,3 +1730,58 @@ a.plain {
   max-width: none;
   margin-top: 28px;
 }
+
+/* ===== language switch, icons ===== */
+
+.lang {
+  display: inline-flex;
+  margin: 0;
+  padding: 0;
+  border: 1.5px solid var(--ink);
+  min-inline-size: 0;
+}
+
+.lang button {
+  min-height: 40px;
+  padding: 4px 12px;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  color: var(--ink-soft);
+  font-size: 13px;
+}
+
+.lang button:hover:not(:disabled) {
+  transform: none;
+  box-shadow: none;
+  background: var(--paper-2);
+}
+
+.lang button[aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.role__mark {
+  width: 56px;
+  height: 56px;
+  transform: none;
+  border-radius: 14px;
+  border-color: var(--ink);
+  color: var(--ink);
+  background: var(--paper-2);
+}
+
+.brand--sm svg {
+  flex: none;
+  transform: rotate(-8deg);
+}
+
+/* English: labels drawn by CSS, and a tagline that fits two lines */
+html:lang(en) .layers li::before {
+  content: "LAYER " counter(layer);
+}
+
+html:lang(en) .tagline {
+  font-size: clamp(18px, 2.3vw, 26px);
+}

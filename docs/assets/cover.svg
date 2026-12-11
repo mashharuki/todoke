@@ -1,0 +1,88 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1080" viewBox="0 0 1920 1080" role="img">
+  <title>Todoke — aid that works even when the network does not</title>
+  <defs>
+    <radialGradient id="sun" cx="86%" cy="-6%" r="60%">
+      <stop offset="0" stop-color="#c8321e" stop-opacity="0.16"/>
+      <stop offset="1" stop-color="#c8321e" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="sea" cx="-4%" cy="106%" r="55%">
+      <stop offset="0" stop-color="#213a73" stop-opacity="0.16"/>
+      <stop offset="1" stop-color="#213a73" stop-opacity="0"/>
+    </radialGradient>
+    <symbol id="seal" viewBox="0 0 512 512">
+      <circle cx="256" cy="256" r="228" fill="#f3eee3" stroke="#c8321e" stroke-width="24"/>
+      <circle cx="256" cy="256" r="196" fill="none" stroke="#c8321e" stroke-width="6"/>
+      <path d="M256 110C256 110 160 214 160 290a96 96 0 0 0 192 0C352 214 256 110 256 110Z" fill="#213a73"/>
+      <path d="M212 292l32 32 58-70" fill="none" stroke="#f3eee3" stroke-width="26" stroke-linecap="round" stroke-linejoin="round"/>
+    </symbol>
+  </defs>
+
+  <rect width="1920" height="1080" fill="#f3eee3"/>
+  <rect width="1920" height="1080" fill="url(#sun)"/>
+  <rect width="1920" height="1080" fill="url(#sea)"/>
+  <rect x="64" y="64" width="1792" height="952" fill="none" stroke="#161d36" stroke-width="3"/>
+
+  <!-- left: the name and the promise -->
+  <use href="#seal" x="120" y="132" width="120" height="120" transform="rotate(-8 180 192)"/>
+  <text x="264" y="226" font-family="Didot, Georgia, 'Hiragino Mincho ProN', serif" font-weight="700" font-size="150" fill="#161d36" letter-spacing="-4">Todoke</text>
+  <text x="124" y="318" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="26" letter-spacing="9" fill="#4a5170">RATION TICKETS FOR DISASTER RELIEF</text>
+
+  <text x="124" y="470" font-family="Didot, Georgia, 'Hiragino Mincho ProN', serif" font-weight="700" font-size="76" fill="#161d36">Aid that works</text>
+  <text x="124" y="560" font-family="Didot, Georgia, 'Hiragino Mincho ProN', serif" font-weight="700" font-size="76" fill="#161d36">even when the</text>
+  <text x="124" y="650" font-family="Didot, Georgia, 'Hiragino Mincho ProN', serif" font-weight="700" font-size="76" fill="#c8321e">network doesn’t.</text>
+  <rect x="124" y="684" width="170" height="6" fill="#c8321e"/>
+  <text x="124" y="744" font-family="'Hiragino Mincho ProN', 'Yu Mincho', serif" font-weight="700" font-size="40" fill="#161d36">圏外でも、まず水を買える。</text>
+  <text x="124" y="800" font-family="'Hiragino Mincho ProN', 'Yu Mincho', serif" font-size="30" fill="#4a5170">店の代金は、つながる場所から払う。</text>
+
+  <!-- right: the pass -->
+  <g transform="rotate(-4 1400 440)">
+    <path d="M1000 230h700a0 0 0 0 1 0 0v420H1000z" fill="#161d36" transform="translate(14 14)" opacity="0.9"/>
+    <path d="M1000 230h700v420H1000z" fill="#213a73"/>
+    <circle cx="1560" cy="230" r="22" fill="#f3eee3"/>
+    <circle cx="1560" cy="650" r="22" fill="#f3eee3"/>
+    <line x1="1560" y1="262" x2="1560" y2="618" stroke="#f3eee3" stroke-width="3" stroke-dasharray="10 10" opacity="0.7"/>
+    <text x="1048" y="296" font-family="'Helvetica Neue', Helvetica, sans-serif" font-size="20" letter-spacing="6" fill="#f3eee3" opacity="0.75">RATION TICKET / TODOKE PASS</text>
+    <text x="1044" y="450" font-family="Didot, Georgia, serif" font-weight="700" font-size="170" fill="#f3eee3" letter-spacing="-6">10</text>
+    <text x="1290" y="450" font-family="'Helvetica Neue', Helvetica, sans-serif" font-size="38" fill="#f3eee3">RLUSD</text>
+    <text x="1048" y="520" font-family="'Helvetica Neue', Helvetica, sans-serif" font-size="24" fill="#f3eee3" opacity="0.75">ZONE</text>
+    <text x="1200" y="520" font-family="Menlo, 'Courier New', monospace" font-size="26" fill="#f3eee3">NOTO-SUZU</text>
+    <text x="1048" y="568" font-family="'Helvetica Neue', Helvetica, sans-serif" font-size="24" fill="#f3eee3" opacity="0.75">SHOP</text>
+    <text x="1200" y="568" font-family="Menlo, 'Courier New', monospace" font-size="26" fill="#f3eee3">rfPcPa6c…pxmV</text>
+    <text x="1048" y="616" font-family="'Helvetica Neue', Helvetica, sans-serif" font-size="24" fill="#f3eee3" opacity="0.75">VALID</text>
+    <text x="1200" y="616" font-family="Menlo, 'Courier New', monospace" font-size="26" fill="#f3eee3">offline OK</text>
+    <text x="1630" y="410" text-anchor="middle" font-family="'Helvetica Neue', Helvetica, sans-serif" font-size="20" letter-spacing="4" fill="#f3eee3" opacity="0.75">LEFT</text>
+    <text x="1630" y="462" text-anchor="middle" font-family="Menlo, 'Courier New', monospace" font-size="44" fill="#f3eee3">03:12</text>
+    <g transform="rotate(14 1486 376)">
+      <circle cx="1486" cy="376" r="62" fill="none" stroke="#ff7b66" stroke-width="5"/>
+      <text x="1486" y="372" text-anchor="middle" font-family="'Helvetica Neue', Helvetica, sans-serif" font-weight="700" font-size="22" letter-spacing="2" fill="#ff7b66">BASIC</text>
+      <text x="1486" y="400" text-anchor="middle" font-family="'Helvetica Neue', Helvetica, sans-serif" font-weight="700" font-size="22" letter-spacing="2" fill="#ff7b66">PAID</text>
+    </g>
+  </g>
+
+  <!-- the four layers -->
+  <g font-family="'Helvetica Neue', Helvetica, sans-serif">
+    <g transform="translate(1000 716)">
+      <rect width="796" height="150" fill="#f3eee3" stroke="#161d36" stroke-width="3"/>
+      <line x1="199" y1="0" x2="199" y2="150" stroke="#161d36" stroke-width="3"/>
+      <line x1="398" y1="0" x2="398" y2="150" stroke="#161d36" stroke-width="3"/>
+      <line x1="597" y1="0" x2="597" y2="150" stroke="#161d36" stroke-width="3"/>
+      <text x="22" y="40" font-size="18" letter-spacing="3" fill="#c8321e">LAYER 1</text>
+      <text x="22" y="86" font-family="Didot, Georgia, serif" font-weight="700" font-size="34" fill="#161d36">Eligibility</text>
+      <text x="22" y="122" font-size="19" fill="#4a5170">ZK proof + oracle</text>
+      <text x="221" y="40" font-size="18" letter-spacing="3" fill="#c8321e">LAYER 2</text>
+      <text x="221" y="86" font-family="Didot, Georgia, serif" font-weight="700" font-size="34" fill="#161d36">Payout</text>
+      <text x="221" y="122" font-size="19" fill="#4a5170">RLUSD escrow</text>
+      <text x="420" y="40" font-size="18" letter-spacing="3" fill="#c8321e">LAYER 3</text>
+      <text x="420" y="86" font-family="Didot, Georgia, serif" font-weight="700" font-size="34" fill="#161d36">Donors</text>
+      <text x="420" y="122" font-size="19" fill="#4a5170">tracked separately</text>
+      <text x="619" y="40" font-size="18" letter-spacing="3" fill="#c8321e">LAYER 4</text>
+      <text x="619" y="86" font-family="Didot, Georgia, serif" font-weight="700" font-size="34" fill="#161d36">Return</text>
+      <text x="619" y="122" font-size="19" fill="#4a5170">auto-refund</text>
+    </g>
+  </g>
+
+  <!-- footer -->
+  <line x1="124" y1="928" x2="1796" y2="928" stroke="#161d36" stroke-width="2"/>
+  <text x="124" y="978" font-family="'Helvetica Neue', Helvetica, sans-serif" font-size="26" fill="#161d36" letter-spacing="1">XRPL Hackathon at Blockchain Kaigi 2026  ·  Track 1: urban earthquake  ·  Noto, Japan</text>
+  <text x="1796" y="978" text-anchor="end" font-family="Menlo, 'Courier New', monospace" font-size="26" fill="#c8321e">todoke-gold.vercel.app</text>
+</svg>

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ApiRequestError, getReceiptStatus, settleReceipts } from "./api-client";
 import { apiBase, SHOP_STORAGE_KEY as SHOP_KEY } from "./config";
+import { msg, useI18n } from "./i18n";
 import { acceptPurchase, type PurchaseOutcome } from "./offline/accept-purchase";
 import { fromMicro } from "./offline/amount";
 import { loadPublicKey } from "./offline/key-cache";
@@ -11,19 +12,20 @@ import { syncReceipts } from "./offline/sync";
 const SYNC_INTERVAL_MS = 15_000;
 
 const REASONS: Record<string, string> = {
-  malformed: "パスの形式が正しくありません",
-  "bad-signature": "署名が正しくありません（偽造または別の発行元）",
-  "wrong-shop": "このパスは別の店舗向けです",
-  expired: "パスの有効期限が切れています",
-  "insufficient-balance": "残高が足りません",
-  "receipt-conflict": "同じ受付IDで内容が違います",
-  "invalid-amount": "金額が正しくありません",
-  "not-whole-unit": "1 RLUSD 単位の金額だけ受け付けられます（精算の最小単位）",
+  malformed: msg("パスの形式が正しくありません"),
+  "bad-signature": msg("署名が正しくありません（偽造または別の発行元）"),
+  "wrong-shop": msg("このパスは別の店舗向けです"),
+  expired: msg("パスの有効期限が切れています"),
+  "insufficient-balance": msg("残高が足りません"),
+  "receipt-conflict": msg("同じ受付IDで内容が違います"),
+  "invalid-amount": msg("金額が正しくありません"),
+  "not-whole-unit": msg("1 RLUSD 単位の金額だけ受け付けられます（精算の最小単位）"),
 };
 
 type KeyState = { publicKey: string; source: "network" | "cache" } | "missing" | "loading";
 
 export function Register() {
+  const { t, lang } = useI18n();
   const [store, setStore] = useState<RegisterStore>();
   const [key, setKey] = useState<KeyState>("loading");
   const [shop, setShop] = useState(() => localStorage.getItem(SHOP_KEY) ?? "");
@@ -35,6 +37,7 @@ export function Register() {
   const [settleMessage, setSettleMessage] = useState<string>();
   // The same purchase (pass + amount) keeps one receipt ID until it succeeds, so a retry is safe.
   const pending = useRef<{ fingerprint: string; receiptId: string }>(undefined);
+  const locale = lang === "ja" ? "ja-JP" : "en-GB";
 
   useEffect(() => {
     RegisterStore.open().then((s) => {
@@ -77,6 +80,7 @@ export function Register() {
    * Sends the receipts that are not settled yet and marks the ones the ledger shows as complete.
    * Safe to run at any time and repeatedly: the server pays a receipt ID once.
    */
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the timer must not restart when the language changes
   const sync = useCallback(async () => {
     if (!store || syncing.current) return;
     syncing.current = true;
@@ -92,17 +96,21 @@ export function Register() {
       setReceipts(await store.receipts());
       if (r.pending === 0) return setSettleMessage(undefined);
       const waiting = r.pending - r.settled;
+      const head = t("精算: {done} 件が完了、{waiting} 件が待機中", { done: r.settled, waiting });
       setSettleMessage(
-        `精算: ${r.settled} 件が完了、${waiting} 件が待機中` +
-          (r.rejected.length > 0
-            ? `（却下 ${r.rejected.length} 件: ${r.rejected.map((x) => `${x.receiptId.slice(0, 8)} ${x.reason}`).join(", ")}。あとで自動で再送します）`
-            : "。完了するまで自動で再送します"),
+        r.rejected.length > 0
+          ? head +
+              t("（却下 {n} 件: {list}。あとで自動で再送します）", {
+                n: r.rejected.length,
+                list: r.rejected.map((x) => `${x.receiptId.slice(0, 8)} ${x.reason}`).join(", "),
+              })
+          : head + t("。完了するまで自動で再送します"),
       );
     } catch (e) {
       setSettleMessage(
         e instanceof ApiRequestError && e.code === "unauthorized"
           ? e.message
-          : "精算拠点につながりません。つながり次第、自動で送ります",
+          : t("精算拠点につながりません。つながり次第、自動で送ります"),
       );
     } finally {
       syncing.current = false;
@@ -123,42 +131,43 @@ export function Register() {
 
   const keyLabel =
     key === "loading"
-      ? "確認中"
+      ? t("確認中")
       : key === "missing"
-        ? "未取得（一度オンラインで開いてください）"
+        ? t("未取得（一度オンラインで開いてください）")
         : key.source === "network"
-          ? "取得して端末に保存しました"
-          : "端末に保存した鍵を使用中（圏外）";
+          ? t("取得して端末に保存しました")
+          : t("端末に保存した鍵を使用中（圏外）");
   const balance = outcome?.ok ? fromMicro(outcome.remainingMicro) : undefined;
+  const reason = (code: string) => (REASONS[code] ? t(REASONS[code] as string) : code);
 
   return (
     <section className="sheet">
       <div className="sheet__head">
         <span className="sheet__no" aria-hidden="true">
-          壱
+          1
         </span>
-        <h2>レジ</h2>
-        <span className="sheet__where">圏外でも可</span>
+        <h2>{t("レジ")}</h2>
+        <span className="sheet__where">{t("圏外でも可")}</span>
       </div>
       <p className="sheet__sub">
-        パスの署名と期限は、端末の中だけで確かめる。通信がなくても、受け付けて残高を減らす。
+        {t("パスの署名と期限は、端末の中だけで確かめる。通信がなくても、受け付けて残高を減らす。")}
       </p>
 
       <div className="stack">
         <div className="till">
           <div>
-            <small>残高（RLUSD）</small>
+            <small>{t("残高（RLUSD）")}</small>
             <b>{balance ?? "—"}</b>
           </div>
           <div className="till__key">
-            公開鍵: {keyLabel}
+            {t("公開鍵: {state}", { state: keyLabel })}
             <br />
-            受付記録 {receipts.length} 件
+            {t("受付記録 {n} 件", { n: receipts.length })}
           </div>
         </div>
 
         <label>
-          店舗のアドレス
+          {t("店舗のアドレス")}
           <input
             value={shop}
             onChange={(e) => {
@@ -166,25 +175,27 @@ export function Register() {
               localStorage.setItem(SHOP_KEY, e.target.value.trim());
             }}
             placeholder="r..."
-          />
-        </label>
-        <label>
-          支援パス（QR の文字列）
-          <textarea
-            value={token}
-            onChange={(e) => setToken(e.target.value)}
-            rows={3}
-            placeholder="世帯の画面で発行したパスの文字列を、ここに貼り付けます"
+            autoComplete="off"
             spellCheck={false}
           />
         </label>
         <label>
-          支払い金額（RLUSD）
+          {t("支援パス（QR の文字列）")}
+          <textarea
+            value={token}
+            onChange={(e) => setToken(e.target.value)}
+            rows={3}
+            placeholder={t("世帯の画面で発行したパスの文字列を、ここに貼り付けます")}
+            spellCheck={false}
+          />
+        </label>
+        <label>
+          {t("支払い金額（RLUSD）")}
           <input
             value={amount}
             onChange={(e) => setAmount(e.target.value)}
             inputMode="decimal"
-            placeholder="例: 1"
+            placeholder={t("例: 1")}
           />
         </label>
         <button
@@ -193,22 +204,25 @@ export function Register() {
           disabled={!ready || token.trim() === "" || amount === ""}
           onClick={submit}
         >
-          受け付ける
+          {t("受け付ける")}
         </button>
 
         {outcome && (
           <p className="note" role="status">
             {outcome.ok
-              ? `${outcome.duplicate ? "受付済みです（二重には引き落としません）。" : "受け付けました。"}` +
-                `残高 ${fromMicro(outcome.remainingMicro)} RLUSD`
-              : `受け付けできません: ${REASONS[outcome.reason] ?? outcome.reason}`}
+              ? (outcome.duplicate
+                  ? t("受付済みです（二重には引き落としません）。")
+                  : t("受け付けました。")) +
+                t("残高 {balance} RLUSD", { balance: fromMicro(outcome.remainingMicro) })
+              : t("受け付けできません: {reason}", { reason: reason(outcome.reason) })}
           </p>
         )}
 
-        <h3 className="slips-title">受付記録（{receipts.length} 件）</h3>
+        <h3 className="slips-title">{t("受付記録（{n} 件）", { n: receipts.length })}</h3>
         <p className="hint">
-          受付記録は、通信できるようになると自動で精算拠点へ送られます（15
-          秒ごとに、完了するまで再送）。
+          {t(
+            "受付記録は、通信できるようになると自動で精算拠点へ送られます（15 秒ごとに、完了するまで再送）。",
+          )}
         </p>
         <div className="ticket-actions">
           <button
@@ -217,7 +231,7 @@ export function Register() {
             disabled={receipts.length === 0}
             onClick={() => void sync()}
           >
-            今すぐ送る
+            {t("今すぐ送る")}
           </button>
         </div>
         {settleMessage && (
@@ -228,12 +242,13 @@ export function Register() {
         <ul className="slips">
           {receipts.map((r) => (
             <li key={r.receiptId} className="slip" data-settled={r.settledAt !== undefined}>
-              <span>{new Date(r.acceptedAt * 1000).toLocaleString("ja-JP")}</span>
+              <span>{new Date(r.acceptedAt * 1000).toLocaleString(locale)}</span>
               <span>
-                <b>{fromMicro(r.amountMicro)}</b> RLUSD （残高 {fromMicro(r.balanceAfterMicro)}）
+                <b>{fromMicro(r.amountMicro)}</b>{" "}
+                {t("RLUSD （残高 {balance}）", { balance: fromMicro(r.balanceAfterMicro) })}
               </span>
               <span className="slip__state">
-                {r.settledAt === undefined ? "精算待ち" : "✓ 精算済み"}
+                {r.settledAt === undefined ? t("精算待ち") : t("✓ 精算済み")}
               </span>
             </li>
           ))}
