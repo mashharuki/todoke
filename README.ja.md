@@ -24,9 +24,9 @@ YouTube: 準備中
 
 ## システム構成図
 
-![システム構成図](docs/architecture/todoke-architecture.png)
+![システム構成図](docs/architecture/todoke-aws-architecture.png)
 
-ソース: [SVG](docs/architecture/todoke-architecture.svg)
+ソース: [draw.io](docs/architecture/todoke-aws-architecture.drawio)
 
 ## 動かし方
 

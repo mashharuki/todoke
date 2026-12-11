@@ -24,9 +24,9 @@ YouTube: coming soon
 
 ## System architecture
 
-![System architecture](docs/architecture/todoke-architecture.png)
+![System architecture](docs/architecture/todoke-aws-architecture.png)
 
-Source: [SVG](docs/architecture/todoke-architecture.svg)
+Source: [draw.io](docs/architecture/todoke-aws-architecture.drawio)
 
 ## Getting started
 
