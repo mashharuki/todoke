@@ -24,5 +24,5 @@
 - Lean・TS・Noir の完全同値性は未検証。事前検証コードの再利用可否は不明（取り込まない）。
 - Bedrock モデル/リージョン、Aurora 費用、Lambda での ZKP 検証時間は未測定。
 - `.claude/commands/kiro/` が作業中に削除されていた（原因不明、ユーザーに確認依頼済み）。
-- `.claude/rules/ehtglobal.md` が別大会の内容。
+- （解決済み 2026-12-11）`.claude/rules/ehtglobal.md` は本大会の内容に書き直した。
 - `.gitignore` 末尾に stray な `Claude outputs` 行。
