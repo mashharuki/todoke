@@ -39,7 +39,7 @@ Oracle（`OracleSet`）には、被害のスコアを台帳に記録し、発券
 | `packages/openapi`     | OpenAPI 仕様                                                                                                                                                                                                                |
 | `docs/`                | [設計の概要](overview.md) / [実装計画](implementation-plan.md) / [**前提と脅威モデル**](threat-model.md) / [デモの台本](demo-script.md) / [ZKP の仕様](zkp-spec.md) / [DynamoDB の状態保存の設計](dynamodb-state-design.md) |
 
-AWS 構成図: [PNG](architecture/todoke-aws-architecture.png) / [draw.io](architecture/todoke-aws-architecture.drawio)。図は計画時のもので、実際の構成は **API Gateway + Lambda（API / worker） + DynamoDB（Stream、TTL） + EventBridge Scheduler** である（図にある Aurora と Step Functions は使っていない。理由は [設計書](dynamodb-state-design.md)）。
+AWS 構成図: [日本語版 PNG](architecture/todoke-aws-architecture.ja.png) / [英語版 PNG](architecture/todoke-aws-architecture.en.png) / [draw.io](architecture/todoke-aws-architecture.drawio)。実際の構成は **API Gateway + Lambda（API / worker） + DynamoDB（Stream、TTL） + EventBridge Scheduler** である。計画の段階にあった Aurora と Step Functions は使っていない（理由は [設計書](dynamodb-state-design.md)）。
 
 ## 限界（正直に）
 

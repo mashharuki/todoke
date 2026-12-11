@@ -24,7 +24,7 @@ YouTube: 準備中
 
 ## システム構成図
 
-![システム構成図](docs/architecture/todoke-aws-architecture.png)
+![システム構成図](docs/architecture/todoke-aws-architecture.ja.png)
 
 ソース: [draw.io](docs/architecture/todoke-aws-architecture.drawio)
 
