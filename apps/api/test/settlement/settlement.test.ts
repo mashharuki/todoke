@@ -2,14 +2,14 @@ import { describe, expect, it } from "vitest";
 // Same synthetic pass as the register tests (test helper only, not production code).
 import { payload as ticket } from "../../../web/test/payload";
 import { fundingUnits } from "../../src/settlement/funding-plan";
-import { planExpiry, planSettlement } from "../../src/settlement/plan";
+import { loadView, planExpiry, planSettlement } from "../../src/settlement/plan";
 import {
   acceptReceipts,
   executeSettlement,
   expireEscrows,
   fundTicket,
 } from "../../src/settlement/service";
-import { FundingStore } from "../../src/settlement/store";
+import { MemoryFundingStore } from "../../src/settlement/store";
 import { toUnits } from "../../src/settlement/units";
 import { FakeLedger } from "../helpers/fake-ledger";
 
@@ -19,11 +19,19 @@ const SETTLE = NOW + 60;
 const SHOP = "rPEPPER7kfTD9w2To4CQk6UCfuHM9c6GDY";
 
 async function funded(payload = ticket()) {
-  const store = new FundingStore();
+  const store = new MemoryFundingStore();
   const ledger = new FakeLedger();
-  store.registerTicket(payload);
+  await store.registerTicket(payload);
   await fundTicket(store, ledger, payload);
   return { store, ledger, payload };
+}
+
+async function planWith(
+  store: MemoryFundingStore,
+  receipts: { receiptId: string; ticketId: string; amount: string }[],
+  now: number,
+) {
+  return planSettlement({ receipts, view: await loadView(store, receipts), now });
 }
 
 const receipt = (receiptId: string, amount: string, ticketId = "t-1") => ({
@@ -69,28 +77,28 @@ describe("fundingUnits", () => {
 describe("fundTicket", () => {
   it("locks every unit and marks the pass funded", async () => {
     const { store } = await funded();
-    expect(store.ticket("t-1")?.funding).toBe("funded");
-    expect(store.escrowsOf("t-1")).toHaveLength(10);
-    expect(store.escrowsOf("t-1").every((e) => e.status === "locked" && e.shop === SHOP)).toBe(
-      true,
-    );
+    expect((await store.ticket("t-1"))?.funding).toBe("funded");
+    expect(await store.escrowsOf("t-1")).toHaveLength(10);
+    expect(
+      (await store.escrowsOf("t-1")).every((e) => e.status === "locked" && e.shop === SHOP),
+    ).toBe(true);
   });
 
   it("marks the pass failed but keeps the units already locked (they can still be returned)", async () => {
-    const store = new FundingStore();
+    const store = new MemoryFundingStore();
     const ledger = new FakeLedger();
     ledger.failCreateAt = 4;
-    store.registerTicket(ticket());
+    await store.registerTicket(ticket());
     await fundTicket(store, ledger, ticket());
-    expect(store.ticket("t-1")).toMatchObject({ funding: "failed" });
-    expect(store.escrowsOf("t-1")).toHaveLength(4);
+    expect(await store.ticket("t-1")).toMatchObject({ funding: "failed" });
+    expect(await store.escrowsOf("t-1")).toHaveLength(4);
   });
 });
 
 describe("planSettlement", () => {
   it("assigns as many whole units as the receipt amount, prefecture units first", async () => {
     const { store } = await funded(ticket({ tier: "upper", amount: "15" }));
-    const plan = planSettlement({ receipts: [receipt("r1", "12")], store, now: SETTLE });
+    const plan = await planWith(store, [receipt("r1", "12")], SETTLE);
     const chosen = plan.assignments[0]?.escrows ?? [];
     expect(chosen).toHaveLength(12);
     expect(chosen.filter((e) => e.source === "prefecture")).toHaveLength(10);
@@ -99,27 +107,23 @@ describe("planSettlement", () => {
 
   it("never gives the same Escrow to two receipts", async () => {
     const { store } = await funded();
-    const plan = planSettlement({
-      receipts: [receipt("r1", "6"), receipt("r2", "4")],
-      store,
-      now: SETTLE,
-    });
+    const plan = await planWith(store, [receipt("r1", "6"), receipt("r2", "4")], SETTLE);
     const all = plan.assignments.flatMap((a) => a.escrows);
     expect(new Set(all).size).toBe(10);
   });
 
   it("rejects what cannot be settled and settles the rest", async () => {
     const { store } = await funded();
-    const plan = planSettlement({
-      receipts: [
+    const plan = await planWith(
+      store,
+      [
         receipt("r1", "6"),
         receipt("r2", "5"), // only 4 left
         receipt("r3", "1.5"),
         receipt("r4", "1", "nope"),
       ],
-      store,
-      now: SETTLE,
-    });
+      SETTLE,
+    );
     expect(plan.assignments.map((a) => a.receipt.receiptId)).toEqual(["r1"]);
     expect(plan.rejected).toEqual([
       { receiptId: "r2", reason: "exceeds-funding" },
@@ -129,35 +133,31 @@ describe("planSettlement", () => {
   });
 
   it("does not settle a pass that is not funded yet", async () => {
-    const store = new FundingStore();
-    store.registerTicket(ticket());
-    const plan = planSettlement({ receipts: [receipt("r1", "1")], store, now: SETTLE });
+    const store = new MemoryFundingStore();
+    await store.registerTicket(ticket());
+    const plan = await planWith(store, [receipt("r1", "1")], SETTLE);
     expect(plan.rejected).toEqual([{ receiptId: "r1", reason: "not-funded" }]);
   });
 
   it("does not use Escrows at or near CancelAfter", async () => {
     const { store } = await funded();
     const cancelAfter = NOW + 3600 + 3600;
-    const plan = planSettlement({ receipts: [receipt("r1", "1")], store, now: cancelAfter - 10 });
+    const plan = await planWith(store, [receipt("r1", "1")], cancelAfter - 10);
     expect(plan.rejected).toEqual([{ receiptId: "r1", reason: "exceeds-funding" }]);
   });
 
   it("does not use an Escrow before its FinishAfter (the ledger would refuse the Finish)", async () => {
     const { store } = await funded();
-    const early = planSettlement({ receipts: [receipt("r1", "1")], store, now: NOW + 10 });
+    const early = await planWith(store, [receipt("r1", "1")], NOW + 10);
     expect(early.rejected).toEqual([{ receiptId: "r1", reason: "exceeds-funding" }]);
     // The same receipt ID works once the Escrows are finishable, since a rejection records nothing.
-    const later = planSettlement({ receipts: [receipt("r1", "1")], store, now: SETTLE });
+    const later = await planWith(store, [receipt("r1", "1")], SETTLE);
     expect(later.assignments).toHaveLength(1);
   });
 
   it("ignores a receipt repeated inside one request", async () => {
     const { store } = await funded();
-    const plan = planSettlement({
-      receipts: [receipt("r1", "2"), receipt("r1", "2")],
-      store,
-      now: SETTLE,
-    });
+    const plan = await planWith(store, [receipt("r1", "2"), receipt("r1", "2")], SETTLE);
     expect(plan.assignments).toHaveLength(1);
   });
 });
@@ -165,49 +165,57 @@ describe("planSettlement", () => {
 describe("settlement is idempotent per receipt ID", () => {
   it("finishes the units once, and a replay changes nothing", async () => {
     const { store, ledger } = await funded();
-    const first = acceptReceipts(store, [receipt("r1", "3")], SETTLE);
+    const first = await acceptReceipts(store, [receipt("r1", "3")], SETTLE);
     await executeSettlement(store, ledger, first);
     expect(ledger.finished).toHaveLength(3);
 
-    const replay = acceptReceipts(store, [receipt("r1", "3")], SETTLE);
+    const replay = await acceptReceipts(store, [receipt("r1", "3")], SETTLE);
     expect(replay.alreadySettled).toEqual(["r1"]);
     expect(replay.assignments).toHaveLength(0);
     await executeSettlement(store, ledger, replay);
     expect(ledger.finished).toHaveLength(3); // no second payment
-    expect(store.escrowsOf("t-1").filter((e) => e.status === "finished")).toHaveLength(3);
+    expect((await store.escrowsOf("t-1")).filter((e) => e.status === "finished")).toHaveLength(3);
   });
 
   it("rejects the same receipt ID with a different amount", async () => {
     const { store, ledger } = await funded();
-    await executeSettlement(store, ledger, acceptReceipts(store, [receipt("r1", "3")], SETTLE));
-    const again = acceptReceipts(store, [receipt("r1", "4")], SETTLE);
+    await executeSettlement(
+      store,
+      ledger,
+      await acceptReceipts(store, [receipt("r1", "3")], SETTLE),
+    );
+    const again = await acceptReceipts(store, [receipt("r1", "4")], SETTLE);
     expect(again.rejected).toEqual([{ receiptId: "r1", reason: "receipt-conflict" }]);
   });
 
   it("resumes only the unfinished units after a failure, without paying twice", async () => {
     const { store, ledger } = await funded();
     ledger.failFinishTimes = 1; // the 2nd Finish of the receipt fails... after the first succeeded
-    const plan = acceptReceipts(store, [receipt("r1", "3")], SETTLE);
+    const plan = await acceptReceipts(store, [receipt("r1", "3")], SETTLE);
     // First unit fails immediately: nothing finished, the error is kept on the receipt.
     await executeSettlement(store, ledger, plan);
-    expect(store.receipt("r1")?.error).toContain("network down");
+    expect((await store.receipt("r1"))?.error).toContain("network down");
     expect(ledger.finished).toHaveLength(0);
 
-    const retry = acceptReceipts(store, [receipt("r1", "3")], SETTLE);
+    const retry = await acceptReceipts(store, [receipt("r1", "3")], SETTLE);
     expect(retry.resume).toHaveLength(1);
     expect(retry.assignments).toHaveLength(0);
     await executeSettlement(store, ledger, retry);
     expect(ledger.finished).toHaveLength(3);
-    expect(store.receipt("r1")?.error).toBeUndefined();
-    const again = acceptReceipts(store, [receipt("r1", "3")], SETTLE);
+    expect((await store.receipt("r1"))?.error).toBeUndefined();
+    const again = await acceptReceipts(store, [receipt("r1", "3")], SETTLE);
     expect(again.alreadySettled).toEqual(["r1"]);
   });
 
   it("records the pending hash before submitting so a lost response can be resolved", async () => {
     const { store, ledger } = await funded();
     ledger.failFinishTimes = 1;
-    await executeSettlement(store, ledger, acceptReceipts(store, [receipt("r1", "1")], SETTLE));
-    const unit = store.escrowsOfReceipt("r1")[0];
+    await executeSettlement(
+      store,
+      ledger,
+      await acceptReceipts(store, [receipt("r1", "1")], SETTLE),
+    );
+    const unit = (await store.escrowsOfReceipt("r1"))[0];
     expect(unit?.status).toBe("assigned");
     expect(unit?.pendingTxHash).toMatch(/^FIN-/);
   });
@@ -216,15 +224,19 @@ describe("settlement is idempotent per receipt ID", () => {
 describe("expiry returns the unused amount to the donors", () => {
   it("cancels only expired open Escrows and leaves the settled ones", async () => {
     const { store, ledger } = await funded(ticket({ tier: "upper", amount: "15" }));
-    await executeSettlement(store, ledger, acceptReceipts(store, [receipt("r1", "4")], SETTLE));
+    await executeSettlement(
+      store,
+      ledger,
+      await acceptReceipts(store, [receipt("r1", "4")], SETTLE),
+    );
 
     const cancelAfter = NOW + 3600 + 3600;
-    expect(planExpiry(store, cancelAfter - 1)).toHaveLength(0);
+    expect(planExpiry(await store.allEscrows(), cancelAfter - 1)).toHaveLength(0);
     const { cancelled, failed } = await expireEscrows(store, ledger, cancelAfter);
     expect(failed).toHaveLength(0);
     expect(cancelled).toHaveLength(11); // 15 - 4 settled
     expect(ledger.cancelled).toHaveLength(11);
-    expect(store.escrowsOf("t-1").filter((e) => e.status === "finished")).toHaveLength(4);
+    expect((await store.escrowsOf("t-1")).filter((e) => e.status === "finished")).toHaveLength(4);
     // per-source return: the NGO's 5 units all come back, the prefecture's 6 unused ones too
     expect(cancelled.filter((e) => e.source === "ngo")).toHaveLength(5);
     expect(cancelled.filter((e) => e.source === "prefecture")).toHaveLength(6);
@@ -237,7 +249,11 @@ describe("expiry returns the unused amount to the donors", () => {
   it("returns units that were assigned but could not be finished before the deadline", async () => {
     const { store, ledger } = await funded();
     ledger.failFinishTimes = 99;
-    await executeSettlement(store, ledger, acceptReceipts(store, [receipt("r1", "2")], SETTLE));
+    await executeSettlement(
+      store,
+      ledger,
+      await acceptReceipts(store, [receipt("r1", "2")], SETTLE),
+    );
     const { cancelled } = await expireEscrows(store, ledger, NOW + 3600 + 3600);
     expect(cancelled).toHaveLength(10);
   });

@@ -14,7 +14,7 @@ import {
   expireEscrows,
   fundTicket,
 } from "../src/settlement/service";
-import { FundingStore } from "../src/settlement/store";
+import { MemoryFundingStore } from "../src/settlement/store";
 
 const url = process.env.XRPL_TESTNET_WSS_URL ?? "wss://s.altnet.rippletest.net:51233";
 if (!/altnet|testnet/.test(url)) {
@@ -40,7 +40,7 @@ const seeds = {
 };
 const shop = wallet(seeds.settler).classicAddress;
 const ledger = new XrplEscrowLedger(seeds, url);
-const store = new FundingStore();
+const store = new MemoryFundingStore();
 
 const now = Math.floor(Date.now() / 1000);
 const GRACE = 30;
@@ -98,26 +98,30 @@ async function waitLedgerTime(unix: number) {
 try {
   console.log("before:", await balances());
 
-  store.registerTicket(paid);
+  await store.registerTicket(paid);
   await fundTicket(store, ledger, paid, GRACE);
-  const funding = store.ticket(paid.ticketId);
+  const funding = await store.ticket(paid.ticketId);
   console.log(`funding: ${funding?.funding}${funding?.error ? ` (${funding.error})` : ""}`);
-  for (const e of store.escrowsOf(paid.ticketId)) {
+  for (const e of await store.escrowsOf(paid.ticketId)) {
     console.log(`  locked ${e.source} seq=${e.sequence} tx=${e.createTxHash}`);
   }
   if (funding?.funding !== "funded") throw new Error("funding failed; see above");
 
   // A second pass funded by the NGO (the production split only uses the NGO above 10 units).
-  store.registerTicket(unused);
-  const ngoUnit = await ledger.create({
-    source: "ngo",
-    amount: "1",
-    shop,
-    finishAfterUnix: now + 20,
-    cancelAfterUnix: cancelAfter,
-  });
-  store.addEscrow({
+  await store.registerTicket(unused);
+  const ngoUnit = await ledger.create(
+    {
+      source: "ngo",
+      amount: "1",
+      shop,
+      finishAfterUnix: now + 20,
+      cancelAfterUnix: cancelAfter,
+    },
+    () => undefined, // a one-off smoke script: nothing to resume
+  );
+  await store.addEscrow({
     ticketId: unused.ticketId,
+    index: 0,
     source: "ngo",
     owner: ngoUnit.owner,
     shop,
@@ -127,22 +131,22 @@ try {
     cancelAfterUnix: cancelAfter,
     status: "locked",
   });
-  store.setFunding(unused.ticketId, "funded");
+  await store.setFunding(unused.ticketId, "funded");
   console.log(`  locked ngo seq=${ngoUnit.sequence} tx=${ngoUnit.txHash} (pass never used)`);
 
   // The planner only uses Escrows 30 s past FinishAfter (the ledger refuses an earlier Finish).
   await waitLedgerTime(paid.issuedAt + 20 + 35);
   const receipts = [{ receiptId: `smoke-${paid.ticketId}`, ticketId: paid.ticketId, amount: "1" }];
-  const settle = acceptReceipts(store, receipts, Math.floor(Date.now() / 1000));
+  const settle = await acceptReceipts(store, receipts, Math.floor(Date.now() / 1000));
   if (settle.assignments.length !== 1) {
     throw new Error(`settlement was not planned: ${JSON.stringify(settle.rejected)}`);
   }
   await executeSettlement(store, ledger, settle);
-  for (const e of store.escrowsOfReceipt(receipts[0]?.receiptId ?? "")) {
+  for (const e of await store.escrowsOfReceipt(receipts[0]?.receiptId ?? "")) {
     console.log(`  settled ${e.source} seq=${e.sequence} status=${e.status} tx=${e.finishTxHash}`);
   }
 
-  const replay = acceptReceipts(store, receipts, Math.floor(Date.now() / 1000));
+  const replay = await acceptReceipts(store, receipts, Math.floor(Date.now() / 1000));
   console.log(
     `replay: alreadySettled=${replay.alreadySettled.length} newAssignments=${replay.assignments.length}`,
   );
@@ -162,9 +166,10 @@ try {
     );
 
   console.log("after return:", await balances());
-  const states = [...store.escrowsOf(paid.ticketId), ...store.escrowsOf(unused.ticketId)].map(
-    (e) => `${e.source}:${e.status}`,
-  );
+  const states = [
+    ...(await store.escrowsOf(paid.ticketId)),
+    ...(await store.escrowsOf(unused.ticketId)),
+  ].map((e) => `${e.source}:${e.status}`);
   console.log("final states:", states.join(","));
 } finally {
   await reader.disconnect();

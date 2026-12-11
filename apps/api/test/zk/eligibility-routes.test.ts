@@ -1,7 +1,7 @@
 import { contextFor, scopeFor, toHexField, type ZoneId, zoneCodeOf } from "@todoke/shared";
 import { afterAll, describe, expect, it } from "vitest";
 import { createApp } from "../../src/app";
-import { RunStore } from "../../src/runs/store";
+import { MemoryRunStore } from "../../src/runs/store";
 import { loadTicketKeys } from "../../src/ticket/keys";
 import { createEligibilityGate } from "../../src/zk/eligibility";
 import { closeBarretenberg, commitmentOf, nullifierOf } from "../../src/zk/registry";
@@ -17,9 +17,9 @@ const A = 0x1111n;
 const B = 0x2222n;
 
 async function setup(options: { verify?: (p: Uint8Array, i: string[]) => Promise<boolean> } = {}) {
-  const store = new RunStore();
+  const store = new MemoryRunStore();
   const run = confirmedRun(NOW);
-  store.save(run);
+  await store.save(run);
   const gate = createEligibilityGate({ verify: options.verify ?? (async () => true) });
   const app = createApp({
     store,
@@ -169,14 +169,14 @@ describe("a pass needs a valid eligibility proof", () => {
   it("gives the claim back when the pass could not be issued, so the household can retry", async () => {
     const { register, publicInputsFor, issue, store, run } = await setup();
     await register(A);
-    store.save({ ...run, status: "scored" }); // the Oracle is not confirmed yet
+    await store.save({ ...run, status: "scored" }); // the Oracle is not confirmed yet
 
     const inputs = await publicInputsFor(A);
     const refused = await issue(inputs);
     expect(refused.status).toBe(409);
     expect(await refused.json()).toMatchObject({ error: { code: "oracle_not_confirmed" } });
 
-    store.save(run);
+    await store.save(run);
     expect((await issue(inputs)).status).toBe(201);
   });
 

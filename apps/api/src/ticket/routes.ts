@@ -1,11 +1,16 @@
 import { type ApiError, ZONES } from "@todoke/shared";
 import { Hono } from "hono";
 import { z } from "zod";
+import type { Jobs } from "../jobs";
 import { describeIssue } from "../runs/schema";
 import type { RunStore } from "../runs/store";
 import type { SettlementDeps } from "../settlement/routes";
-import { fundTicket } from "../settlement/service";
-import { claimEligibility, type EligibilityGate, releaseClaim } from "../zk/eligibility";
+import {
+  claimEligibility,
+  confirmClaim,
+  type EligibilityGate,
+  releaseClaim,
+} from "../zk/eligibility";
 import { exportPublicKey, type TicketKeys } from "./keys";
 import { issueTicket } from "./ticket";
 
@@ -45,6 +50,7 @@ export function ticketRoutes(
   nowSeconds: () => number = () => Math.floor(Date.now() / 1000),
   funding?: SettlementDeps,
   eligibility?: EligibilityGate,
+  jobs?: Jobs,
 ): Hono {
   const routes = new Hono();
 
@@ -53,7 +59,7 @@ export function ticketRoutes(
   );
 
   routes.post("/runs/:runId/tickets", async (c) => {
-    const run = store.get(c.req.param("runId"));
+    const run = await store.get(c.req.param("runId"));
     if (!run) return c.json(error("run_not_found", "Run not found"), 404);
 
     let body: unknown;
@@ -67,33 +73,24 @@ export function ticketRoutes(
       return c.json(error("invalid_request", describeIssue(parsed.error)), 400);
     }
 
-    // With funding enabled, each pass locks real Escrows. Without proofs we only know the zone, so
-    // allow one pass per run and zone; with proofs the household's nullifier is the limit.
-    if (!eligibility && funding?.store.hasIssued(run.runId, parsed.data.zoneId)) {
-      return c.json(
-        error("ticket_already_issued", "A funded pass already exists for this run and zone"),
-        409,
-      );
-    }
-
-    let nullifier: string | undefined;
+    let claim: { nullifier: string; claimId: string } | undefined;
     if (eligibility) {
       if (!parsed.data.eligibility) {
         return c.json(error("proof_required", "An eligibility proof is required"), 400);
       }
-      const claim = await claimEligibility(eligibility, {
+      const claimed = await claimEligibility(eligibility, {
         runId: run.runId,
         zoneId: parsed.data.zoneId,
         shop: parsed.data.shop,
         proof: parsed.data.eligibility,
       });
-      if (!claim.ok) {
+      if (!claimed.ok) {
         return c.json(
-          error(claim.reason, `Eligibility refused: ${claim.reason}`),
-          claim.reason === "household_already_claimed" ? 409 : 403,
+          error(claimed.reason, `Eligibility refused: ${claimed.reason}`),
+          claimed.reason === "household_already_claimed" ? 409 : 403,
         );
       }
-      nullifier = claim.nullifier;
+      claim = { nullifier: claimed.nullifier, claimId: claimed.claimId };
     }
 
     const now = nowSeconds();
@@ -109,17 +106,29 @@ export function ticketRoutes(
     );
     if (!result.ok) {
       // The household did not get a pass: give its claim back so it can retry.
-      if (eligibility && nullifier) releaseClaim(eligibility, nullifier);
+      if (eligibility && claim) await releaseClaim(eligibility, claim.nullifier, claim.claimId);
       const status = result.reason === "zone-not-in-run" ? 404 : 409;
       return c.json(
         error(result.reason.replaceAll("-", "_"), `Ticket refused: ${result.reason}`),
         status,
       );
     }
+    if (eligibility && claim) await confirmClaim(eligibility, claim.nullifier, claim.claimId);
     if (funding) {
-      funding.store.registerTicket(result.payload);
+      // With funding enabled, each pass locks real Escrows. Without proofs we only know the zone,
+      // so allow one pass per run and zone (decided atomically here); with proofs the
+      // household's nullifier is the limit.
+      const registered = await funding.store.registerTicket(result.payload, {
+        oncePerZone: !eligibility,
+      });
+      if (!registered) {
+        return c.json(
+          error("ticket_already_issued", "A funded pass already exists for this run and zone"),
+          409,
+        );
+      }
       // Lock the Escrows in the background; progress: GET /tickets/{ticketId}/funding.
-      void fundTicket(funding.store, funding.ledger, result.payload, funding.graceSeconds);
+      await jobs?.enqueue({ kind: "fund", ticketId: result.payload.ticketId });
     }
     return c.json(
       { token: result.token, payload: result.payload, funding: funding ? "pending" : "disabled" },

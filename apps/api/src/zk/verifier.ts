@@ -2,14 +2,21 @@ import { readFileSync } from "node:fs";
 import { Barretenberg, UltraHonkBackend } from "@aztec-foundation/bb.js";
 import { ELIGIBILITY_PUBLIC_INPUTS } from "@todoke/shared";
 
-const circuit = JSON.parse(
-  readFileSync(new URL("../../../../packages/shared/zk/eligibility.json", import.meta.url), "utf8"),
-) as { bytecode: string };
+/**
+ * Where the compiled circuit is: the repository by default, `ELIGIBILITY_CIRCUIT_PATH` in a bundle.
+ * Read when first needed (not at import), so a Lambda can set the variable before any import runs.
+ */
+function loadCircuit(): { bytecode: string } {
+  const path =
+    process.env.ELIGIBILITY_CIRCUIT_PATH ??
+    new URL("../../../../packages/shared/zk/eligibility.json", import.meta.url);
+  return JSON.parse(readFileSync(path, "utf8")) as { bytecode: string };
+}
 
 let backend: Promise<UltraHonkBackend> | undefined;
 function eligibilityBackend(): Promise<UltraHonkBackend> {
   backend ??= Barretenberg.initSingleton().then(
-    (api) => new UltraHonkBackend(circuit.bytecode, api),
+    (api) => new UltraHonkBackend(loadCircuit().bytecode, api),
   );
   return backend;
 }

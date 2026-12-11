@@ -6,10 +6,10 @@ import {
   ZONES,
   zoneCodeOf,
 } from "@todoke/shared";
-import { Hono } from "hono";
+import { type Context, Hono } from "hono";
 import { z } from "zod";
 import { readJson } from "../http";
-import type { EligibilityGate } from "./eligibility";
+import { type EligibilityGate, registerHousehold, syncRegistry } from "./eligibility";
 
 const registerSchema = z.strictObject({
   /** The household's public commitment, `H(DOM_COMMIT, secret)`, as a 0x hex field element. */
@@ -26,7 +26,14 @@ const registerSchema = z.strictObject({
 
 const error = (code: string, message: string): ApiError => ({ error: { code, message } });
 
-export function registryRoutes(gate: EligibilityGate | undefined): Hono {
+export type RegistryAccess = {
+  /** True for a request that carries the operator's credential. */
+  isOperator: (c: Context) => boolean;
+  /** Households that may register themselves (demo). 0 = only the operator. */
+  demoSelfRegistration: number;
+};
+
+export function registryRoutes(gate: EligibilityGate | undefined, access: RegistryAccess): Hono {
   const routes = new Hono();
   const disabled = () =>
     error("eligibility_disabled", "Household eligibility proofs are not enabled on this server");
@@ -35,6 +42,7 @@ export function registryRoutes(gate: EligibilityGate | undefined): Hono {
   // server never learns which leaf is asking.
   routes.get("/registry", async (c) => {
     if (!gate) return c.json(disabled(), 503);
+    await syncRegistry(gate);
     return c.json({
       depth: REGISTRY_DEPTH,
       root: toHexField(await gate.registry.root()),
@@ -42,14 +50,24 @@ export function registryRoutes(gate: EligibilityGate | undefined): Hono {
     });
   });
 
-  // Registrar action (write): protected by the admin credential like every POST.
+  // Registrar action: the registry is what a proof is checked against, so adding to it needs the
+  // operator's credential. The demo may open a few places to synthetic households (explicit limit).
   routes.post("/registry", async (c) => {
     if (!gate) return c.json(disabled(), 503);
+    if (!access.isOperator(c)) {
+      await syncRegistry(gate);
+      if (gate.registry.size >= access.demoSelfRegistration) {
+        return c.json(
+          error("operator_required", "Only the registrar can add households to the registry"),
+          401,
+        );
+      }
+    }
     const body = await readJson(c, registerSchema);
     if (!body.ok) return body.response;
     const input = body.data;
 
-    const added = await gate.registry.add(BigInt(input.commitment), zoneCodeOf(input.zoneId));
+    const added = await registerHousehold(gate, BigInt(input.commitment), zoneCodeOf(input.zoneId));
     if (!added) {
       return c.json(
         error("registry_conflict", "Already registered for this zone, or the registry is full"),

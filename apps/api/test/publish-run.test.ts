@@ -4,7 +4,7 @@ import { createApp } from "../src/app";
 import type { OraclePublisher, PublishInput } from "../src/oracle/publisher";
 import { createRun } from "../src/runs/create-run";
 import { publishRun } from "../src/runs/publish-run";
-import { RunStore } from "../src/runs/store";
+import { MemoryRunStore } from "../src/runs/store";
 
 const receipt = (input: PublishInput) => ({
   account: "rTESTACCOUNT",
@@ -83,9 +83,9 @@ describe("Oracle publishing via POST /api/demo/runs", () => {
 
 describe("publishRun failures", () => {
   it("fails oracle-submitted when the publisher fails before submitting", async () => {
-    const store = new RunStore();
+    const store = new MemoryRunStore();
     const run = createRun("noto-full-v1");
-    store.save(run);
+    await store.save(run);
     await publishRun(
       store,
       {
@@ -95,16 +95,16 @@ describe("publishRun failures", () => {
       },
       run.runId,
     );
-    const after = store.get(run.runId) as DemoRun;
+    const after = (await store.get(run.runId)) as DemoRun;
     expect(after.status).toBe("scored");
     expect(after.stages.find((s) => s.stage === "oracle-submitted")?.status).toBe("failed");
     expect(after.error).toEqual({ stage: "oracle-submitted", message: "connect failed" });
   });
 
   it("keeps the saved tx hash and fails oracle-confirmed when confirmation fails", async () => {
-    const store = new RunStore();
+    const store = new MemoryRunStore();
     const run = createRun("noto-full-v1");
-    store.save(run);
+    await store.save(run);
     await publishRun(
       store,
       {
@@ -115,7 +115,7 @@ describe("publishRun failures", () => {
       },
       run.runId,
     );
-    const after = store.get(run.runId) as DemoRun;
+    const after = (await store.get(run.runId)) as DemoRun;
     expect(after.status).toBe("oracle-submitted");
     expect(after.oracle?.txHash).toBe("ABC123"); // lets an operator query the hash later
     expect(after.stages.find((s) => s.stage === "oracle-confirmed")?.status).toBe("failed");
@@ -123,19 +123,19 @@ describe("publishRun failures", () => {
   });
 
   it("fails without calling the publisher when no zone has a priority", async () => {
-    const store = new RunStore();
+    const store = new MemoryRunStore();
     const run = createRun("noto-full-v1");
-    store.save({ ...run, scores: run.scores.map((s) => ({ ...s, priority: null })) });
+    await store.save({ ...run, scores: run.scores.map((s) => ({ ...s, priority: null })) });
     const publish = vi.fn();
     await publishRun(store, { publish }, run.runId);
     expect(publish).not.toHaveBeenCalled();
-    expect((store.get(run.runId) as DemoRun).error?.stage).toBe("oracle-submitted");
+    expect(((await store.get(run.runId)) as DemoRun).error?.stage).toBe("oracle-submitted");
   });
 
   it("truncates long error messages", async () => {
-    const store = new RunStore();
+    const store = new MemoryRunStore();
     const run = createRun("noto-full-v1");
-    store.save(run);
+    await store.save(run);
     await publishRun(
       store,
       {
@@ -145,6 +145,6 @@ describe("publishRun failures", () => {
       },
       run.runId,
     );
-    expect((store.get(run.runId) as DemoRun).error?.message).toHaveLength(300);
+    expect(((await store.get(run.runId)) as DemoRun).error?.message).toHaveLength(300);
   });
 });

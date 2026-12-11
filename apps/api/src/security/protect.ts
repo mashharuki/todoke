@@ -1,20 +1,25 @@
+import { createHash, timingSafeEqual } from "node:crypto";
 import { getConnInfo } from "@hono/node-server/conninfo";
 import type { ApiError } from "@todoke/shared";
 import type { Context, MiddlewareHandler } from "hono";
-import { bearerAuth } from "hono/bearer-auth";
 
 const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
 
 /**
- * Requires `Authorization: Bearer <secret>` on every request that changes state or spends
- * (starting runs, issuing and funding passes, settlement, returns). Reads stay public.
- * Hono's `bearerAuth` compares the secret through a hash, so the check is constant time.
- * Without a secret the guard is off (local development); the server refuses that in production.
+ * Whether a request carries the operator's credential (`Authorization: Bearer <secret>`).
+ * Only the registrar's actions need it; everything else is protected by what it proves
+ * (a zero-knowledge proof, a signed pass) and by the rate limit. Compared through a hash, so the
+ * comparison takes the same time whatever the guess. Without a configured secret every request
+ * counts as the operator's (local development; the Lambda refuses to start that way).
  */
-export function protectWrites(secret: string | undefined): MiddlewareHandler {
-  if (!secret) return (_c, next) => next();
-  const auth = bearerAuth({ token: secret });
-  return (c, next) => (SAFE_METHODS.has(c.req.method) ? next() : auth(c, next));
+export function operatorCheck(secret: string | undefined): (c: Context) => boolean {
+  if (!secret) return () => true;
+  const digest = (value: string) => createHash("sha256").update(value).digest();
+  const expected = digest(secret);
+  return (c) => {
+    const match = /^Bearer (.+)$/.exec(c.req.header("Authorization") ?? "");
+    return match?.[1] !== undefined && timingSafeEqual(digest(match[1]), expected);
+  };
 }
 
 export type RateLimitOptions = { max: number; windowMs: number; now?: () => number };

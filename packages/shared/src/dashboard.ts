@@ -10,7 +10,7 @@ export type UnitCounts = { locked: number; expired: number; settled: number; ret
 
 export type DashboardEscrow = {
   source: DashboardSource;
-  status: "locked" | "assigned" | "finished" | "cancelled";
+  status: "creating" | "locked" | "assigned" | "finished" | "cancelled";
   createTxHash: string;
   finishTxHash?: string;
   cancelTxHash?: string;

@@ -2,7 +2,7 @@ import { createPublicKey, generateKeyPairSync } from "node:crypto";
 import type { DemoRun } from "@todoke/shared";
 import { describe, expect, it } from "vitest";
 import { createApp } from "../../src/app";
-import { RunStore } from "../../src/runs/store";
+import { MemoryRunStore } from "../../src/runs/store";
 import { exportPublicKey, loadTicketKeys } from "../../src/ticket/keys";
 import { verifyTicket } from "../../src/ticket/ticket";
 import { confirmedRun } from "../helpers/confirmed-run";
@@ -10,9 +10,9 @@ import { confirmedRun } from "../helpers/confirmed-run";
 const NOW = 1_800_000_000;
 const SHOP = "rPEPPER7kfTD9w2To4CQk6UCfuHM9c6GDY";
 
-function setup(run: DemoRun = confirmedRun(NOW)) {
-  const store = new RunStore();
-  store.save(run);
+async function setup(run: DemoRun = confirmedRun(NOW)) {
+  const store = new MemoryRunStore();
+  await store.save(run);
   const ticketKeys = loadTicketKeys(undefined);
   const app = createApp({ store, ticketKeys, now: () => NOW });
   const post = (runId: string, body: unknown) =>
@@ -26,7 +26,7 @@ function setup(run: DemoRun = confirmedRun(NOW)) {
 
 describe("POST /api/demo/runs/{runId}/tickets", () => {
   it("issues a ticket that the shop can verify offline with the published key", async () => {
-    const { app, run, post } = setup();
+    const { app, run, post } = await setup();
     const res = await post(run.runId, { zoneId: "NOTO-SUZU", shop: SHOP, ttlSeconds: 3600 });
     expect(res.status).toBe(201);
     const { token, payload } = (await res.json()) as {
@@ -46,19 +46,19 @@ describe("POST /api/demo/runs/{runId}/tickets", () => {
   });
 
   it("404s for an unknown run", async () => {
-    const { post } = setup();
+    const { post } = await setup();
     expect((await post("nope", { zoneId: "NOTO-SUZU", shop: SHOP })).status).toBe(404);
   });
 
   it("409s while the Oracle is not confirmed", async () => {
-    const { post, run } = setup({ ...confirmedRun(NOW), status: "scored" });
+    const { post, run } = await setup({ ...confirmedRun(NOW), status: "scored" });
     const res = await post(run.runId, { zoneId: "NOTO-SUZU", shop: SHOP });
     expect(res.status).toBe(409);
     expect(await res.json()).toMatchObject({ error: { code: "oracle_not_confirmed" } });
   });
 
   it("rejects invalid input (bad address, unknown zone, extra key, short ttl)", async () => {
-    const { post, run } = setup();
+    const { post, run } = await setup();
     for (const body of [
       { zoneId: "NOTO-SUZU", shop: "not-an-address" },
       { zoneId: "NOWHERE", shop: SHOP },
@@ -70,7 +70,7 @@ describe("POST /api/demo/runs/{runId}/tickets", () => {
   });
 
   it("rejects a non-JSON body", async () => {
-    const { app, run } = setup();
+    const { app, run } = await setup();
     const res = await app.request(`/api/demo/runs/${run.runId}/tickets`, {
       method: "POST",
       body: "x",

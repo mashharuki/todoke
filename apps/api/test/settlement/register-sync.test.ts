@@ -9,15 +9,17 @@ import {
 import { payload } from "../../../web/test/payload";
 import { createApp } from "../../src/app";
 import { fundTicket } from "../../src/settlement/service";
-import { FundingStore } from "../../src/settlement/store";
+import { MemoryFundingStore } from "../../src/settlement/store";
+import { loadTicketKeys } from "../../src/ticket/keys";
 import { FakeLedger } from "../helpers/fake-ledger";
 import { jsonPoster } from "../helpers/http";
+import { signPass } from "../helpers/sign-pass";
 
 const NOW = 1_800_000_000;
 const SETTLE = NOW + 60; // past FinishAfter
 
 /** A register holding receipts, reduced to what the sync touches (no IndexedDB in this package). */
-function fakeRegister(receipts: { receiptId: string; units: number }[]) {
+function fakeRegister(receipts: { receiptId: string; units: number }[], token = "") {
   const settled = new Map<string, number>();
   const store = {
     async unsettled() {
@@ -29,6 +31,7 @@ function fakeRegister(receipts: { receiptId: string; units: number }[]) {
           amountMicro: BigInt(r.units) * 1_000_000n,
           balanceAfterMicro: 0n,
           acceptedAt: NOW,
+          token,
         }));
     },
     async markSettled(ids: string[], now: number) {
@@ -39,12 +42,18 @@ function fakeRegister(receipts: { receiptId: string; units: number }[]) {
 }
 
 async function setup() {
-  const funding = new FundingStore();
+  const funding = new MemoryFundingStore();
   const ledger = new FakeLedger();
   const pass = payload();
-  funding.registerTicket(pass);
+  await funding.registerTicket(pass);
   await fundTicket(funding, ledger, pass);
-  const app = createApp({ settlement: { store: funding, ledger }, now: () => SETTLE });
+  const keys = loadTicketKeys(undefined);
+  const passToken = signPass(pass, keys.privateKey);
+  const app = createApp({
+    settlement: { store: funding, ledger },
+    ticketKeys: keys,
+    now: () => SETTLE,
+  });
   const post = jsonPoster(app);
 
   // The same two calls the browser makes.
@@ -59,16 +68,19 @@ async function setup() {
         : ((await res.json()) as { units: number; finished: number });
     },
   };
-  return { api, ledger, funding };
+  return { api, ledger, funding, passToken };
 }
 
 describe("register sync against the real settlement API", () => {
   it("settles every receipt, and then stops sending", async () => {
-    const { api, ledger } = await setup();
-    const { store, settled } = fakeRegister([
-      { receiptId: "r1", units: 3 },
-      { receiptId: "r2", units: 2 },
-    ]);
+    const { api, ledger, passToken } = await setup();
+    const { store, settled } = fakeRegister(
+      [
+        { receiptId: "r1", units: 3 },
+        { receiptId: "r2", units: 2 },
+      ],
+      passToken,
+    );
 
     // The first run is accepted; Finish runs in the background, so poll like the register does.
     for (let i = 0; i < 20 && settled.size < 2; i++) {
@@ -88,8 +100,8 @@ describe("register sync against the real settlement API", () => {
   });
 
   it("keeps a receipt the funding cannot cover pending, with the reason", async () => {
-    const { api, ledger } = await setup();
-    const { store, settled } = fakeRegister([{ receiptId: "big", units: 11 }]); // pass has 10 units
+    const { api, ledger, passToken } = await setup();
+    const { store, settled } = fakeRegister([{ receiptId: "big", units: 11 }], passToken); // pass has 10 units
 
     const result = await syncReceipts(store, api, SETTLE);
     expect(result.rejected).toEqual([{ receiptId: "big", reason: "exceeds-funding" }]);
@@ -98,9 +110,9 @@ describe("register sync against the real settlement API", () => {
   });
 
   it("resends after a failed Finish and still pays each unit once", async () => {
-    const { api, ledger } = await setup();
+    const { api, ledger, passToken } = await setup();
     ledger.failFinishTimes = 1; // the first Finish fails, as on a flaky network
-    const { store, settled } = fakeRegister([{ receiptId: "r1", units: 3 }]);
+    const { store, settled } = fakeRegister([{ receiptId: "r1", units: 3 }], passToken);
 
     for (let i = 0; i < 20 && settled.size < 1; i++) {
       await syncReceipts(store, api, SETTLE);

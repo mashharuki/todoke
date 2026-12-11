@@ -8,7 +8,7 @@ import {
   proveEligibility,
 } from "../../../web/src/zk/prover";
 import { createApp } from "../../src/app";
-import { RunStore } from "../../src/runs/store";
+import { MemoryRunStore } from "../../src/runs/store";
 import { loadTicketKeys } from "../../src/ticket/keys";
 import { createEligibilityGate } from "../../src/zk/eligibility";
 import { closeBarretenberg } from "../../src/zk/registry";
@@ -31,9 +31,9 @@ const STRANGER = 0x999999n;
 const T = 120_000;
 
 async function setup() {
-  const store = new RunStore();
+  const store = new MemoryRunStore();
   const run = confirmedRun(NOW);
-  store.save(run);
+  await store.save(run);
   const app = createApp({
     store,
     ticketKeys: loadTicketKeys(undefined),

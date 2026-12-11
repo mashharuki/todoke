@@ -78,7 +78,7 @@ export class XrplOraclePublisher implements OraclePublisher {
       const prepared = await client.autofill(tx);
       const signed = this.wallet.sign(prepared);
       // Persist the hash BEFORE submitting so a lost response can be resolved by querying it.
-      input.onSubmitted({
+      await input.onSubmitted({
         account: this.wallet.classicAddress,
         documentId: input.documentId,
         txHash: signed.hash,

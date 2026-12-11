@@ -2,9 +2,9 @@ import type { ApiError } from "@todoke/shared";
 import { Hono } from "hono";
 import type { OutageExtractor } from "../extraction/bedrock-extractor";
 import { extractOutages } from "../extraction/extract-outages";
+import type { Jobs } from "../jobs";
 import type { OraclePublisher } from "../oracle/publisher";
 import { createRun } from "./create-run";
-import { publishRun } from "./publish-run";
 import { createRunRequestSchema, describeIssue, idempotencyKeySchema } from "./schema";
 import type { RunStore } from "./store";
 
@@ -16,6 +16,7 @@ export function runsRoutes(
   store: RunStore,
   publisher?: OraclePublisher,
   extractor?: OutageExtractor,
+  jobs?: Jobs,
 ): Hono {
   const routes = new Hono();
 
@@ -47,7 +48,7 @@ export function runsRoutes(
 
     // A replayed start request returns the existing run instead of creating a new one.
     if (key !== undefined) {
-      const existing = store.getByIdempotencyKey(key);
+      const existing = await store.getByIdempotencyKey(key);
       if (existing) {
         if (existing.datasetId !== datasetId) {
           return c.json(
@@ -60,20 +61,17 @@ export function runsRoutes(
     }
 
     const extracted = extractor ? await extractOutages(datasetId, extractor) : undefined;
-    // Extraction is async: re-check so concurrent requests with the same key share one run.
-    if (key !== undefined) {
-      const raced = store.getByIdempotencyKey(key);
-      if (raced) return c.json(raced, raced.datasetId === datasetId ? 200 : 409);
-    }
-    const run = createRun(datasetId, extracted);
-    store.save(run, key);
-    // Publish in the background; progress is visible via GET. (On Lambda this moves to Step Functions.)
-    if (publisher) void publishRun(store, publisher, run.runId);
+    // Extraction is async, so another request with the same key may have created the run by now:
+    // `create` is the atomic step that decides who made it.
+    const { run, created } = await store.create(createRun(datasetId, extracted), key);
+    if (!created) return c.json(run, run.datasetId === datasetId ? 200 : 409);
+    // Publish in the background; progress is visible via GET.
+    if (publisher) await jobs?.enqueue({ kind: "publish", runId: run.runId });
     return c.json(run, 202);
   });
 
-  routes.get("/:runId", (c) => {
-    const run = store.get(c.req.param("runId"));
+  routes.get("/:runId", async (c) => {
+    const run = await store.get(c.req.param("runId"));
     if (!run) return c.json(error("run_not_found", "Run not found"), 404);
     return c.json(run);
   });

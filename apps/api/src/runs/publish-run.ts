@@ -40,14 +40,14 @@ export async function publishRun(
   publisher: OraclePublisher,
   runId: string,
 ): Promise<void> {
-  const initial = store.get(runId);
+  const initial = await store.get(runId);
   if (!initial) return;
 
   const priorities = initial.scores.flatMap((s) =>
     s.priority === null ? [] : [{ zoneId: s.zoneId, priority: s.priority }],
   );
   if (priorities.length === 0) {
-    store.save(
+    await store.save(
       markFailed(initial, "oracle-submitted", "no zone has a confirmed priority to publish"),
     );
     return;
@@ -59,18 +59,18 @@ export async function publishRun(
     const result = await publisher.publish({
       documentId: newDocumentId(),
       priorities,
-      onSubmitted: (receipt: OracleReceipt) => {
-        const current = store.get(runId) ?? initial;
-        store.save({ ...markDone(current, "oracle-submitted"), oracle: receipt });
+      onSubmitted: async (receipt: OracleReceipt) => {
+        const current = (await store.get(runId)) ?? initial;
+        await store.save({ ...markDone(current, "oracle-submitted"), oracle: receipt });
         inFlight = "oracle-confirmed";
       },
     });
-    const current = store.get(runId) ?? initial;
-    store.save({
+    const current = (await store.get(runId)) ?? initial;
+    await store.save({
       ...markDone(current, "oracle-confirmed"),
       oracle: { ...(current.oracle as OracleReceipt), ...result },
     });
   } catch (cause) {
-    store.save(markFailed(store.get(runId) ?? initial, inFlight, cause));
+    await store.save(markFailed((await store.get(runId)) ?? initial, inFlight, cause));
   }
 }

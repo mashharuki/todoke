@@ -96,14 +96,11 @@ export function issueTicket(
 }
 
 /**
- * Offline check done by the shop's register: needs only the issuer's public key,
- * the shop's own address, and the clock. No network access.
+ * Checks only that the token is a genuine pass issued with this key, whatever the clock says.
+ * Settlement uses it: a shop may report a purchase after the pass expired (within the grace
+ * period), and the Escrows decide how long the funds stay available.
  */
-export function verifyTicket(
-  token: string,
-  publicKey: KeyObject,
-  ctx: TicketContext,
-): TicketVerifyResult {
+export function readSignedTicket(token: string, publicKey: KeyObject): TicketVerifyResult {
   const fail = refuseTicket;
   const split = splitTicketToken(token);
   if (!split) return fail("malformed");
@@ -130,8 +127,20 @@ export function verifyTicket(
   }
   const parsed = payloadSchema.safeParse(json);
   if (!parsed.success) return fail("malformed");
-  const payload = parsed.data;
-  const refusal = checkTicketContext(payload, ctx);
-  if (refusal) return fail(refusal);
-  return { ok: true, payload };
+  return { ok: true, payload: parsed.data };
+}
+
+/**
+ * Offline check done by the shop's register: needs only the issuer's public key,
+ * the shop's own address, and the clock. No network access.
+ */
+export function verifyTicket(
+  token: string,
+  publicKey: KeyObject,
+  ctx: TicketContext,
+): TicketVerifyResult {
+  const read = readSignedTicket(token, publicKey);
+  if (!read.ok) return read;
+  const refusal = checkTicketContext(read.payload, ctx);
+  return refusal ? refuseTicket(refusal) : read;
 }

@@ -5,7 +5,8 @@ export type PublishInput = {
   /** Zones to publish. Only zones with a confirmed priority belong here. */
   priorities: { zoneId: ZoneId; priority: number }[];
   /** Called once the signed transaction hash is known, right before submission. */
-  onSubmitted: (receipt: OracleReceipt) => void;
+  /** Awaited BEFORE the transaction is sent, so the hash is saved first. */
+  onSubmitted: (receipt: OracleReceipt) => void | Promise<void>;
 };
 
 export type PublishResult = Required<Pick<OracleReceipt, "ledgerIndex" | "readBack">>;

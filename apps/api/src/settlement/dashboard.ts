@@ -5,7 +5,8 @@ const SOURCES: DashboardSource[] = ["prefecture", "ngo"];
 const empty = (): UnitCounts => ({ locked: 0, expired: 0, settled: 0, returned: 0 });
 
 /** Where one unit stands. Expired = past CancelAfter but the return was not sent yet. */
-function bucket(e: UnitEscrow, now: number): keyof UnitCounts {
+function bucket(e: UnitEscrow, now: number): keyof UnitCounts | undefined {
+  if (e.status === "creating") return undefined; // not confirmed on the ledger yet
   if (e.status === "finished") return "settled";
   if (e.status === "cancelled") return "returned";
   return e.cancelAfterUnix <= now ? "expired" : "locked";
@@ -13,7 +14,10 @@ function bucket(e: UnitEscrow, now: number): keyof UnitCounts {
 
 function count(escrows: UnitEscrow[], now: number): Record<DashboardSource, UnitCounts> {
   const out = { prefecture: empty(), ngo: empty() };
-  for (const e of escrows) out[e.source][bucket(e, now)] += 1;
+  for (const e of escrows) {
+    const b = bucket(e, now);
+    if (b) out[e.source][b] += 1;
+  }
   return out;
 }
 
@@ -21,9 +25,12 @@ function count(escrows: UnitEscrow[], now: number): Record<DashboardSource, Unit
  * Funding and settlement per funding source, from what the ledger transactions recorded.
  * Every unit carries its transaction hashes, so each figure can be checked on the ledger.
  */
-export function buildDashboard(store: FundingStore, now: number): Dashboard {
-  const tickets: DashboardTicket[] = store.allTickets().map((t) => {
-    const escrows = store.escrowsOf(t.payload.ticketId);
+export async function buildDashboard(store: FundingStore, now: number): Promise<Dashboard> {
+  const allEscrows = await store.allEscrows();
+  const tickets: DashboardTicket[] = (await store.allTickets()).map((t) => {
+    const escrows = allEscrows
+      .filter((e) => e.ticketId === t.payload.ticketId)
+      .sort((a, b) => a.index - b.index);
     return {
       ticketId: t.payload.ticketId,
       zoneId: t.payload.zoneId,

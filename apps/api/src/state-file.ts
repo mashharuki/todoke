@@ -1,7 +1,11 @@
 import { existsSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { toHexField } from "@todoke/shared";
-import type { FundingSnapshot, FundingStore } from "./settlement/store";
+import type { FundingSnapshot, SnapshotableStore } from "./settlement/store";
 import type { EligibilityGate } from "./zk/eligibility";
+import type { NullifierStore, SnapshotableNullifiers } from "./zk/nullifier-store";
+
+const isSnapshotable = (s: NullifierStore): s is SnapshotableNullifiers =>
+  "confirmedList" in s && "restore" in s;
 
 /**
  * What survives a restart: the Escrows backing issued passes (needed to settle and to return
@@ -43,24 +47,25 @@ export function saveState(path: string, state: PersistedState): void {
   renameSync(tmp, path);
 }
 
-export type PersistedParts = { funding?: FundingStore; eligibility?: EligibilityGate };
+export type PersistedParts = { funding?: SnapshotableStore; eligibility?: EligibilityGate };
 
-export const collectState = (parts: PersistedParts): PersistedState => ({
+export const collectState = async (parts: PersistedParts): Promise<PersistedState> => ({
   version: 1,
   ...(parts.funding && { funding: parts.funding.snapshot() }),
   ...(parts.eligibility && {
     registry: parts.eligibility.registry.leafList.map(toHexField),
-    claimed: [...parts.eligibility.claimed],
+    claimed: isSnapshotable(parts.eligibility.nullifiers)
+      ? await parts.eligibility.nullifiers.confirmedList()
+      : [],
   }),
 });
 
-export function applyState(state: PersistedState, parts: PersistedParts): void {
+export async function applyState(state: PersistedState, parts: PersistedParts): Promise<void> {
   if (state.funding) parts.funding?.restore(state.funding);
   if (state.registry) parts.eligibility?.registry.restore(state.registry.map((l) => BigInt(l)));
-  if (state.claimed) {
-    parts.eligibility?.claimed.clear();
-    for (const n of state.claimed) parts.eligibility?.claimed.add(n);
-  }
+  const nullifiers = parts.eligibility?.nullifiers;
+  if (state.claimed && nullifiers && isSnapshotable(nullifiers))
+    await nullifiers.restore(state.claimed);
 }
 
 /**
@@ -71,16 +76,16 @@ export function startAutosave(options: {
   path: string;
   parts: PersistedParts;
   intervalMs: number;
-}): { flush: () => void; stop: () => void } {
+}): { flush: () => Promise<void>; stop: () => void } {
   let last = "";
-  const flush = () => {
-    const state = collectState(options.parts);
+  const flush = async () => {
+    const state = await collectState(options.parts);
     const text = JSON.stringify(state);
     if (text === last) return;
     saveState(options.path, state);
     last = text;
   };
-  const timer = setInterval(flush, options.intervalMs);
+  const timer = setInterval(() => void flush(), options.intervalMs);
   timer.unref(); // never keep the process alive just for saving
   return { flush, stop: () => clearInterval(timer) };
 }

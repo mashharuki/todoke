@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { createApp } from "../../src/app";
-import { RunStore } from "../../src/runs/store";
-import { FundingStore } from "../../src/settlement/store";
+import { MemoryRunStore } from "../../src/runs/store";
+import { MemoryFundingStore } from "../../src/settlement/store";
 import { loadTicketKeys } from "../../src/ticket/keys";
 import { confirmedRun } from "../helpers/confirmed-run";
 import { FakeLedger } from "../helpers/fake-ledger";
@@ -10,7 +10,7 @@ const NOW = 1_800_000_000;
 const SHOP = "rPEPPER7kfTD9w2To4CQk6UCfuHM9c6GDY";
 
 function setup(clock = { now: NOW }) {
-  const runs = new RunStore();
+  const runs = new MemoryRunStore();
   const run = confirmedRun(NOW);
   runs.save(run);
   const ledger = new FakeLedger();
@@ -18,7 +18,7 @@ function setup(clock = { now: NOW }) {
     store: runs,
     ticketKeys: loadTicketKeys(undefined),
     now: () => clock.now,
-    settlement: { store: new FundingStore(), ledger, graceSeconds: 600 },
+    settlement: { store: new MemoryFundingStore(), ledger, graceSeconds: 600 },
   });
   const post = (path: string, body: unknown) =>
     app.request(path, {
@@ -33,7 +33,14 @@ function setup(clock = { now: NOW }) {
       shop: SHOP,
       ttlSeconds: 3600,
     });
-    return { res, body: (await res.json()) as { payload: { ticketId: string }; funding: string } };
+    return {
+      res,
+      body: (await res.json()) as {
+        payload: { ticketId: string };
+        token: string;
+        funding: string;
+      },
+    };
   };
   /** Waits for a background job to reach a state. */
   const until = async (fn: () => Promise<boolean>) => {
@@ -75,7 +82,7 @@ describe("funding on ticket issuance", () => {
   });
 
   it("issues unfunded passes as before when settlement is not configured", async () => {
-    const runs = new RunStore();
+    const runs = new MemoryRunStore();
     const run = confirmedRun(NOW);
     runs.save(run);
     const app = createApp({ store: runs, now: () => NOW });
@@ -101,12 +108,12 @@ describe("settlement and return", () => {
       async () => ((await (await ctx.get(url)).json()) as { funding: string }).funding === "funded",
     );
     ctx.clock.now = NOW + 60; // past FinishAfter: the Escrows can be finished
-    return { ...ctx, ticketId };
+    return { ...ctx, ticketId, token: body.token };
   }
 
   it("settles receipts once; a replay of the same receipt ID pays nothing more", async () => {
-    const { post, get, until, ledger, ticketId } = await fundedTicket();
-    const body = { receipts: [{ receiptId: "r1", ticketId, amount: "4" }] };
+    const { post, get, until, ledger, ticketId, token } = await fundedTicket();
+    const body = { receipts: [{ receiptId: "r1", ticketId, token, amount: "4" }] };
     const first = await post("/api/demo/settlements", body);
     expect(first.status).toBe(202);
     expect(await first.json()).toMatchObject({ accepted: ["r1"], rejected: [] });
@@ -125,9 +132,9 @@ describe("settlement and return", () => {
   });
 
   it("rejects what the funding cannot cover and validates input", async () => {
-    const { post, ticketId } = await fundedTicket();
+    const { post, ticketId, token } = await fundedTicket();
     const over = await post("/api/demo/settlements", {
-      receipts: [{ receiptId: "r1", ticketId, amount: "11" }],
+      receipts: [{ receiptId: "r1", ticketId, token, amount: "11" }],
     });
     expect(await over.json()).toMatchObject({
       rejected: [{ receiptId: "r1", reason: "exceeds-funding" }],
@@ -137,10 +144,51 @@ describe("settlement and return", () => {
     }
   });
 
+  it("refuses a receipt without the genuine pass: a public ticket ID is not enough", async () => {
+    const { post, ledger, ticketId, token } = await fundedTicket();
+    const other = setup(); // another issuer with its own key
+    const foreign = (await other.issue()).body.token;
+    const [payloadPart = "", signature = ""] = token.split(".");
+    const tampered = `${payloadPart}.${signature.slice(0, -2)}AA`;
+
+    const res = await post("/api/demo/settlements", {
+      receipts: [
+        { receiptId: "forged", ticketId, token: "not-a-pass", amount: "1" },
+        { receiptId: "foreign", ticketId, token: foreign, amount: "1" },
+        { receiptId: "tampered", ticketId, token: tampered, amount: "1" },
+        { receiptId: "other-pass", ticketId: "t-other", token, amount: "1" },
+      ],
+    });
+    expect(res.status).toBe(202);
+    const answer = (await res.json()) as {
+      accepted: string[];
+      rejected: { receiptId: string; reason: string }[];
+    };
+    expect(answer.accepted).toEqual([]);
+    expect(answer.rejected.map((r) => [r.receiptId, r.reason])).toEqual([
+      ["forged", "invalid-token"],
+      ["foreign", "invalid-token"],
+      ["tampered", "invalid-token"],
+      ["other-pass", "invalid-token"],
+    ]);
+    await new Promise((r) => setTimeout(r, 20));
+    expect(ledger.finished).toHaveLength(0); // nothing was paid
+  });
+
+  it("still settles a receipt after the pass expired, within the grace period", async () => {
+    const { post, until, ledger, ticketId, token, clock } = await fundedTicket();
+    clock.now = NOW + 3600 + 30; // the pass (one hour) expired; the Escrows stay open for 600 s more
+    const res = await post("/api/demo/settlements", {
+      receipts: [{ receiptId: "late", ticketId, token, amount: "2" }],
+    });
+    expect(await res.json()).toMatchObject({ accepted: ["late"], rejected: [] });
+    await until(async () => ledger.finished.length === 2);
+  });
+
   it("returns the unused units to the donors after the deadline, and settled ones stay paid", async () => {
-    const { post, until, ledger, ticketId, clock, get } = await fundedTicket();
+    const { post, until, ledger, ticketId, token, clock, get } = await fundedTicket();
     await post("/api/demo/settlements", {
-      receipts: [{ receiptId: "r1", ticketId, amount: "3" }],
+      receipts: [{ receiptId: "r1", ticketId, token, amount: "3" }],
     });
     await until(async () => ledger.finished.length === 3);
 

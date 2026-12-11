@@ -7,17 +7,38 @@ import {
   type FundingSource,
 } from "../funding/escrow";
 
+/** Called with the signed hash and awaited BEFORE the transaction is sent. */
+export type OnSubmitted = (txHash: string) => void | Promise<void>;
+
 export type EscrowRef = { owner: string; sequence: number; pendingTxHash?: string };
+
+/** A signed EscrowCreate that is about to be sent. */
+export type CreateAttempt = {
+  owner: string;
+  sequence: number;
+  txHash: string;
+  /** After this ledger the transaction can no longer be applied. */
+  lastLedgerSequence: number;
+};
+
+/** What the ledger says about an earlier EscrowCreate. `pending`: it may still land. */
+export type CreateOutcome = "applied" | "failed" | "pending";
 
 /** The ledger operations settlement needs. A fake implements this in tests. */
 export interface EscrowLedger {
-  /** Locks one unit for `plan.shop`. The donor is chosen by `plan.source`. */
+  /**
+   * Locks one unit for `plan.shop`. The donor is chosen by `plan.source`. `onSubmitted` is awaited
+   * BEFORE the transaction is sent, so a crash after sending can be resolved with `resolveCreate`.
+   */
   create(
     plan: Omit<EscrowPlan, "donor">,
+    onSubmitted: (attempt: CreateAttempt) => void | Promise<void>,
   ): Promise<{ owner: string; sequence: number; txHash: string }>;
+  /** Looks an earlier EscrowCreate up. `failed` only when it can never land. */
+  resolveCreate(attempt: { txHash: string; lastLedgerSequence: number }): Promise<CreateOutcome>;
   /** `onSubmitted` receives the signed hash BEFORE submission, so a lost response can be resolved. */
-  finish(ref: EscrowRef, onSubmitted: (txHash: string) => void): Promise<{ txHash: string }>;
-  cancel(ref: EscrowRef, onSubmitted: (txHash: string) => void): Promise<{ txHash: string }>;
+  finish(ref: EscrowRef, onSubmitted: OnSubmitted): Promise<{ txHash: string }>;
+  cancel(ref: EscrowRef, onSubmitted: OnSubmitted): Promise<{ txHash: string }>;
 }
 
 const walletFromSeed = (seed: string): Wallet =>
@@ -59,17 +80,38 @@ export class XrplEscrowLedger implements EscrowLedger {
     tx: SubmittableTransaction,
     wallet: Wallet,
     label: string,
-    onSubmitted?: (txHash: string) => void,
+    onSubmitted?: OnSubmitted,
+    onCreate?: (attempt: CreateAttempt) => void | Promise<void>,
   ): Promise<{ txHash: string; sequence: number }> {
     const prepared = await client.autofill(tx);
     const signed = wallet.sign(prepared);
-    onSubmitted?.(signed.hash);
+    await onSubmitted?.(signed.hash);
+    await onCreate?.({
+      owner: wallet.classicAddress,
+      sequence: prepared.Sequence as number,
+      txHash: signed.hash,
+      lastLedgerSequence: prepared.LastLedgerSequence as number,
+    });
     const res = await client.submitAndWait(signed.tx_blob);
     const code = resultCode(res.result.meta);
     if (!res.result.validated || code !== "tesSUCCESS") {
       throw new Error(`${label} not successful: validated=${res.result.validated} result=${code}`);
     }
     return { txHash: signed.hash, sequence: prepared.Sequence as number };
+  }
+
+  resolveCreate(attempt: { txHash: string; lastLedgerSequence: number }) {
+    return this.withClient(async (client): Promise<CreateOutcome> => {
+      try {
+        const res = await client.request({ command: "tx", transaction: attempt.txHash });
+        if (res.result.validated !== true) return "pending";
+        return resultCode(res.result.meta) === "tesSUCCESS" ? "applied" : "failed";
+      } catch {
+        // Not found: it never landed, and it cannot any more once its last ledger is validated.
+        const validated = await client.getLedgerIndex();
+        return validated > attempt.lastLedgerSequence ? "failed" : "pending";
+      }
+    });
   }
 
   /** Resolves a previous attempt whose response was lost. */
@@ -83,7 +125,7 @@ export class XrplEscrowLedger implements EscrowLedger {
     }
   }
 
-  create(plan: Omit<EscrowPlan, "donor">) {
+  create(plan: Omit<EscrowPlan, "donor">, onSubmitted: (a: CreateAttempt) => void | Promise<void>) {
     const donor = this.donors[plan.source];
     return this.withClient(async (client) => {
       const r = await this.submit(
@@ -91,16 +133,18 @@ export class XrplEscrowLedger implements EscrowLedger {
         buildEscrowCreate({ ...plan, donor: donor.classicAddress }),
         donor,
         `EscrowCreate(${plan.source})`,
+        undefined,
+        onSubmitted,
       );
       return { owner: donor.classicAddress, sequence: r.sequence, txHash: r.txHash };
     });
   }
 
-  finish(ref: EscrowRef, onSubmitted: (txHash: string) => void) {
+  finish(ref: EscrowRef, onSubmitted: OnSubmitted) {
     return this.close("EscrowFinish", buildEscrowFinish, ref, onSubmitted);
   }
 
-  cancel(ref: EscrowRef, onSubmitted: (txHash: string) => void) {
+  cancel(ref: EscrowRef, onSubmitted: OnSubmitted) {
     return this.close("EscrowCancel", buildEscrowCancel, ref, onSubmitted);
   }
 
@@ -112,7 +156,7 @@ export class XrplEscrowLedger implements EscrowLedger {
       offerSequence: number;
     }) => SubmittableTransaction,
     ref: EscrowRef,
-    onSubmitted: (txHash: string) => void,
+    onSubmitted: OnSubmitted,
   ): Promise<{ txHash: string }> {
     return this.withClient(async (client) => {
       if (await this.alreadyApplied(client, ref.pendingTxHash)) {

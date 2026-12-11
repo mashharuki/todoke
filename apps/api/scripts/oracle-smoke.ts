@@ -10,7 +10,7 @@ import { DATASET_IDS, type DatasetId } from "@todoke/shared";
 import { XrplOraclePublisher } from "../src/oracle/xrpl-publisher";
 import { createRun } from "../src/runs/create-run";
 import { publishRun } from "../src/runs/publish-run";
-import { RunStore } from "../src/runs/store";
+import { MemoryRunStore } from "../src/runs/store";
 
 const datasetId = (process.argv[2] ?? "noto-full-v1") as DatasetId;
 const seedVar = process.argv[3] ?? "XRPL_ORACLE_SEED";
@@ -28,14 +28,14 @@ if (!seed) {
 
 const url = process.env.XRPL_TESTNET_WSS_URL ?? "wss://s.altnet.rippletest.net:51233";
 const publisher = new XrplOraclePublisher(seed, url);
-const store = new RunStore();
+const store = new MemoryRunStore();
 const run = createRun(datasetId);
-store.save(run);
+await store.save(run);
 
 console.log(`account=${publisher.account} dataset=${datasetId}`);
 const started = Date.now();
 await publishRun(store, publisher, run.runId);
-const done = store.get(run.runId);
+const done = await store.get(run.runId);
 if (!done) throw new Error("run disappeared");
 
 console.log(`status=${done.status} elapsed=${((Date.now() - started) / 1000).toFixed(1)}s`);
