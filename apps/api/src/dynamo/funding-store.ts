@@ -123,6 +123,34 @@ export class DynamoFundingStore implements FundingStore {
     }
   }
 
+  async reopenFunding(ticketId: string, maxAttempts: number): Promise<boolean> {
+    try {
+      await this.t.doc.send(
+        new UpdateCommand({
+          TableName: this.t.name,
+          Key: key(this.t, `TICKET#${ticketId}`),
+          UpdateExpression:
+            "SET funding = :pending, fundingAttempts = if_not_exists(fundingAttempts, :zero) + :one REMOVE #error",
+          // Only one caller can move `failed` to `pending`, and only while attempts are left.
+          ConditionExpression:
+            "funding = :failed AND (attribute_not_exists(fundingAttempts) OR fundingAttempts < :max)",
+          ExpressionAttributeNames: { "#error": "error" },
+          ExpressionAttributeValues: {
+            ":pending": "pending",
+            ":failed": "failed",
+            ":zero": 0,
+            ":one": 1,
+            ":max": maxAttempts,
+          },
+        }),
+      );
+      return true;
+    } catch (e) {
+      if (isConditionFailure(e)) return false;
+      throw e;
+    }
+  }
+
   // ---- units
 
   async addEscrow(escrow: UnitEscrow): Promise<boolean> {
@@ -383,6 +411,7 @@ function toTicket(item: Item | undefined): TicketRecord | undefined {
       payload: t.payload,
       funding: t.funding,
       ...(t.error !== undefined && { error: t.error }),
+      ...(t.fundingAttempts !== undefined && { fundingAttempts: t.fundingAttempts }),
     }
   );
 }

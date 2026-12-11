@@ -30,20 +30,25 @@ export type UnitFunding = {
 /**
  * One Escrow per settlement unit of the pass. Demo split (an assumption, not an official rule):
  * the prefecture funds the basic grant, the NGO funds the extra of the upper tier.
+ *
+ * `notBefore` (unix seconds) is the time funding runs again after a failure: units created that
+ * late get a FinishAfter counted from then, because the ledger refuses a FinishAfter in the past.
  */
 export function fundingUnits(
   payload: TicketPayload,
   graceSeconds = DEFAULT_SETTLEMENT_GRACE_SECONDS,
+  notBefore?: number,
 ): UnitFunding[] {
   const units = toUnits(payload.amount);
   if (units === undefined)
     throw new RangeError(`pass amount is not whole units: ${payload.amount}`);
   const prefectureUnits = Math.min(units, toUnits(DEMO_TICKET_AMOUNTS.basic) ?? 0);
+  const margin = FINISH_AFTER_SECONDS + FINISH_AFTER_SECONDS_PER_UNIT * units;
+  const finishAfterUnix = Math.max(payload.issuedAt, notBefore ?? 0) + margin;
   return Array.from({ length: units }, (_, i) => ({
     source: i < prefectureUnits ? "prefecture" : "ngo",
     amount: String(SETTLEMENT_UNIT),
-    finishAfterUnix:
-      payload.issuedAt + FINISH_AFTER_SECONDS + FINISH_AFTER_SECONDS_PER_UNIT * units,
+    finishAfterUnix,
     cancelAfterUnix: payload.expiresAt + graceSeconds,
   }));
 }

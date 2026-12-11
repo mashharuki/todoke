@@ -2,7 +2,12 @@ import type { OraclePublisher } from "./oracle/publisher";
 import { publishRun } from "./runs/publish-run";
 import type { RunStore } from "./runs/store";
 import type { SettlementDeps } from "./settlement/routes";
-import { executeSettlement, expireEscrows, fundTicket } from "./settlement/service";
+import {
+  executeSettlement,
+  expireEscrows,
+  fundTicket,
+  retryFailedFundings,
+} from "./settlement/service";
 
 /**
  * Work that must go on after a request has been answered. Each job carries only IDs and is
@@ -71,6 +76,13 @@ export async function runJob(job: Job, ctx: JobContext): Promise<void> {
     case "expire": {
       if (!settlement) return;
       await expireEscrows(settlement.store, settlement.ledger, now());
+      // The schedule is also what starts a failed funding again.
+      await retryFailedFundings(
+        settlement.store,
+        settlement.ledger,
+        now(),
+        settlement.graceSeconds,
+      );
       return;
     }
   }

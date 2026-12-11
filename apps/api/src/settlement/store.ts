@@ -32,7 +32,13 @@ export type UnitEscrow = {
 
 export type FundingState = "pending" | "funded" | "failed";
 
-export type TicketRecord = { payload: TicketPayload; funding: FundingState; error?: string };
+export type TicketRecord = {
+  payload: TicketPayload;
+  funding: FundingState;
+  error?: string;
+  /** How many times a failed funding was started again (the first run is not counted). */
+  fundingAttempts?: number;
+};
 
 export type SettledReceipt = {
   receiptId: string;
@@ -69,6 +75,12 @@ export interface FundingStore {
   ticket(ticketId: string): Promise<TicketRecord | undefined>;
   allTickets(): Promise<TicketRecord[]>;
   setFunding(ticketId: string, funding: FundingState, error?: string): Promise<void>;
+  /**
+   * `failed` → `pending`, counting one more attempt, ONE atomic step: of several workers only one
+   * wins and runs the funding again. False when the pass is not `failed` or already had
+   * `maxAttempts` retries.
+   */
+  reopenFunding(ticketId: string, maxAttempts: number): Promise<boolean>;
 
   /**
    * Records a unit, once per ticket and index. True when THIS call recorded it, false when it was
@@ -195,6 +207,15 @@ export class MemoryFundingStore implements FundingStore, SnapshotableStore {
       t.funding = funding;
       t.error = error;
     }
+  }
+
+  async reopenFunding(ticketId: string, maxAttempts: number): Promise<boolean> {
+    const t = this.tickets.get(ticketId);
+    if (t?.funding !== "failed" || (t.fundingAttempts ?? 0) >= maxAttempts) return false;
+    t.funding = "pending";
+    t.error = undefined;
+    t.fundingAttempts = (t.fundingAttempts ?? 0) + 1;
+    return true;
   }
 
   async addEscrow(escrow: UnitEscrow): Promise<boolean> {

@@ -194,5 +194,28 @@ export function creatingUnitContract(name: string, make: () => FundingStore) {
       const r = { receiptId: "r1", ticketId: id, amount: "1" };
       expect(await store.assignReceipt(r, [first])).toBe("conflict");
     });
+    it("reopens a failed pass, counts each attempt and stops at the limit", async () => {
+      const { store, id } = await setup();
+      expect(await store.reopenFunding(id, 2)).toBe(false); // funded: nothing to reopen
+      await store.setFunding(id, "failed", "out of tokens");
+      expect(await store.reopenFunding(id, 2)).toBe(true);
+      expect(await store.ticket(id)).toMatchObject({ funding: "pending", fundingAttempts: 1 });
+      expect((await store.ticket(id))?.error).toBeUndefined();
+      expect(await store.reopenFunding(id, 2)).toBe(false); // already running again
+      await store.setFunding(id, "failed", "still out");
+      expect(await store.reopenFunding(id, 2)).toBe(true);
+      await store.setFunding(id, "failed", "still out");
+      expect(await store.reopenFunding(id, 2)).toBe(false); // out of attempts
+      expect(await store.ticket(id)).toMatchObject({ funding: "failed", fundingAttempts: 2 });
+      expect(await store.reopenFunding("no-such-pass", 2)).toBe(false);
+    });
+
+    it("lets exactly one of several workers reopen a failed pass", async () => {
+      const { store, id } = await setup();
+      await store.setFunding(id, "failed", "boom");
+      const wins = await Promise.all(Array.from({ length: 8 }, () => store.reopenFunding(id, 5)));
+      expect(wins.filter(Boolean)).toHaveLength(1);
+      expect((await store.ticket(id))?.fundingAttempts).toBe(1);
+    });
   });
 }

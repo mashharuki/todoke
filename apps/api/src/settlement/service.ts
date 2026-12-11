@@ -15,6 +15,9 @@ const MAX_ERROR_LENGTH = 300;
 /** Planning is a proposal: when another request takes the same units first, plan again. */
 const MAX_ASSIGN_ATTEMPTS = 3;
 
+/** How many times the Keeper starts a failed funding again before it gives up (one per minute). */
+export const MAX_FUNDING_ATTEMPTS = 10;
+
 /** Another worker already took this unit: stop quietly, it is theirs to create. */
 class UnitTaken extends Error {}
 
@@ -24,7 +27,8 @@ const describe = (cause: unknown): string =>
 /**
  * Locks every unit of a pass in its own Escrow (sequentially, so each donor's sequence numbers
  * stay ordered). Never throws: a failure marks the pass `failed`; already locked units stay
- * recorded, so they can still be cancelled back to the donors after expiry.
+ * recorded, so they can still be cancelled back to the donors after expiry. `retryFailedFundings`
+ * runs a failed pass again (`notBefore`: the time of that retry, see `fundingUnits`).
  *
  * Safe to run again for the same pass (a worker that died, a retried invocation): each unit is
  * written as `creating` BEFORE its EscrowCreate is sent, and a rerun first asks the ledger what
@@ -35,10 +39,11 @@ export async function fundTicket(
   ledger: EscrowLedger,
   payload: TicketPayload,
   graceSeconds?: number,
+  notBefore?: number,
 ): Promise<void> {
   try {
     const existing = await store.escrowsOf(payload.ticketId);
-    for (const [index, unit] of fundingUnits(payload, graceSeconds).entries()) {
+    for (const [index, unit] of fundingUnits(payload, graceSeconds, notBefore).entries()) {
       const before = existing.find((e) => e.index === index);
       if (before?.status === "creating") {
         const resolved = await resolveCreating(store, ledger, before);
@@ -74,6 +79,30 @@ export async function fundTicket(
     if (cause instanceof UnitTaken) return; // the other worker finishes the pass and sets its state
     await store.setFunding(payload.ticketId, "failed", describe(cause));
   }
+}
+
+/**
+ * Starts failed fundings again (the donor ran out of tokens, the network dropped, a worker died).
+ * The pass keeps its units that are already locked; only the missing ones are created. Passes that
+ * ran out of attempts or whose pass has expired stay failed: their locked units go back to the
+ * donors after the deadline. Returns the passes it ran again.
+ */
+export async function retryFailedFundings(
+  store: FundingStore,
+  ledger: EscrowLedger,
+  now: number,
+  graceSeconds?: number,
+): Promise<string[]> {
+  const retried: string[] = [];
+  for (const ticket of await store.allTickets()) {
+    const { payload } = ticket;
+    if (ticket.funding !== "failed" || payload.expiresAt <= now) continue;
+    // Only the worker that moves `failed` to `pending` runs it; the others skip the pass.
+    if (!(await store.reopenFunding(payload.ticketId, MAX_FUNDING_ATTEMPTS))) continue;
+    await fundTicket(store, ledger, payload, graceSeconds, now);
+    retried.push(payload.ticketId);
+  }
+  return retried;
 }
 
 /**

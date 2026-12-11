@@ -1,9 +1,10 @@
 import type { EscrowLedger } from "./ledger";
-import { expireEscrows } from "./service";
+import { expireEscrows, retryFailedFundings } from "./service";
 import type { FundingStore } from "./store";
 
 /**
- * The Keeper: returns expired, unused Escrows to their donors without anyone asking.
+ * The Keeper: returns expired, unused Escrows to their donors without anyone asking, and starts
+ * failed fundings again.
  * One run at a time: a slow ledger never stacks up overlapping runs.
  */
 export function startKeeper(options: {
@@ -21,6 +22,7 @@ export function startKeeper(options: {
     running = true;
     try {
       const { cancelled, failed } = await expireEscrows(options.store, options.ledger, now());
+      await retryFailedFundings(options.store, options.ledger, now());
       if (cancelled.length > 0 || failed.length > 0) {
         options.onResult?.({ cancelled: cancelled.length, failed: failed.length });
       }

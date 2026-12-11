@@ -18,6 +18,13 @@ async function setup() {
   return { store, ledger, payload, ctx };
 }
 
+/** The pass is funded with its 10 units, each created on the ledger exactly once. */
+async function expectFundedOnce(store: MemoryFundingStore, ledger: FakeLedger) {
+  expect((await store.ticket("t-1"))?.funding).toBe("funded");
+  expect(await store.escrowsOf("t-1")).toHaveLength(10);
+  expect(ledger.sent).toHaveLength(10);
+}
+
 /** A job delivered several times, some at once, as a queue does. */
 const deliver = (job: Job, ctx: Awaited<ReturnType<typeof setup>>["ctx"], times = 4) =>
   Promise.all(Array.from({ length: times }, () => runJob(job, ctx)));
@@ -27,9 +34,7 @@ describe("jobs are safe to deliver more than once", () => {
     const { store, ledger, ctx } = await setup();
     await deliver({ kind: "fund", ticketId: "t-1" }, ctx);
     await runJob({ kind: "fund", ticketId: "t-1" }, ctx);
-    expect((await store.ticket("t-1"))?.funding).toBe("funded");
-    expect(await store.escrowsOf("t-1")).toHaveLength(10);
-    expect(ledger.sent).toHaveLength(10);
+    await expectFundedOnce(store, ledger);
   });
 
   it("settles a receipt once however often the job arrives", async () => {
@@ -49,6 +54,16 @@ describe("jobs are safe to deliver more than once", () => {
     expect(ledger.cancelled).toHaveLength(10);
     expect(new Set(ledger.cancelled).size).toBe(10);
     expect((await store.escrowsOf("t-1")).every((e) => e.status === "cancelled")).toBe(true);
+  });
+
+  it("starts a failed funding again when the schedule runs", async () => {
+    const { store, ledger, ctx } = await setup();
+    ledger.failCreateAt = 4;
+    await runJob({ kind: "fund", ticketId: "t-1" }, ctx);
+    expect((await store.ticket("t-1"))?.funding).toBe("failed");
+    ledger.failCreateAt = undefined;
+    await deliver({ kind: "expire" }, ctx);
+    await expectFundedOnce(store, ledger);
   });
 
   it("ignores jobs for things that do not exist or features that are off", async () => {

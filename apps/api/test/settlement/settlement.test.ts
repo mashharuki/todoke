@@ -8,6 +8,8 @@ import {
   executeSettlement,
   expireEscrows,
   fundTicket,
+  MAX_FUNDING_ATTEMPTS,
+  retryFailedFundings,
 } from "../../src/settlement/service";
 import { MemoryFundingStore } from "../../src/settlement/store";
 import { toUnits } from "../../src/settlement/units";
@@ -102,6 +104,62 @@ describe("fundTicket", () => {
     await fundTicket(store, ledger, ticket());
     expect(await store.ticket("t-1")).toMatchObject({ funding: "failed" });
     expect(await store.escrowsOf("t-1")).toHaveLength(4);
+  });
+});
+
+describe("retryFailedFundings", () => {
+  /** A pass whose funding stopped after `locked` units (the donor ran out of tokens). */
+  async function failedAfter(locked: number) {
+    const store = new MemoryFundingStore();
+    const ledger = new FakeLedger();
+    ledger.failCreateAt = locked;
+    await store.registerTicket(ticket());
+    await fundTicket(store, ledger, ticket());
+    return { store, ledger };
+  }
+
+  it("creates only the missing units, later than the first ones, and marks the pass funded", async () => {
+    const { store, ledger } = await failedAfter(4);
+    ledger.failCreateAt = undefined; // the donor was topped up
+    const later = NOW + 500;
+    expect(await retryFailedFundings(store, ledger, later)).toEqual(["t-1"]);
+
+    const units = await store.escrowsOf("t-1");
+    expect(units).toHaveLength(10);
+    expect(units.every((u) => u.status === "locked")).toBe(true);
+    expect(new Set(ledger.sent).size).toBe(10); // nothing was created twice
+    expect(await store.ticket("t-1")).toMatchObject({ funding: "funded", fundingAttempts: 1 });
+    // The ledger refuses a FinishAfter in the past: the new units count from the retry.
+    const [first] = units.filter((u) => u.index === 0);
+    const [last] = units.filter((u) => u.index === 9);
+    expect(last?.finishAfterUnix ?? 0).toBeGreaterThanOrEqual(later + 100);
+    expect(first?.finishAfterUnix ?? 0).toBeLessThan(later);
+  });
+
+  it("leaves a pass alone when it is funded, expired, or out of attempts", async () => {
+    const funded = await failedAfter(10); // all 10 locked: nothing failed
+    expect(await retryFailedFundings(funded.store, funded.ledger, NOW + 10)).toEqual([]);
+
+    const { store, ledger } = await failedAfter(4);
+    expect(await retryFailedFundings(store, ledger, NOW + 3600)).toEqual([]); // the pass expired
+
+    let runs = 0; // the donor never recovers
+    for (let i = 0; i < MAX_FUNDING_ATTEMPTS + 3; i++) {
+      runs += (await retryFailedFundings(store, ledger, NOW + 100 + i)).length;
+    }
+    expect(runs).toBe(MAX_FUNDING_ATTEMPTS);
+    expect((await store.ticket("t-1"))?.funding).toBe("failed");
+    expect(await store.escrowsOf("t-1")).toHaveLength(4); // what was locked stays, to be returned
+  });
+
+  it("runs once when several workers try at the same time", async () => {
+    const { store, ledger } = await failedAfter(4);
+    ledger.failCreateAt = undefined;
+    const results = await Promise.all(
+      Array.from({ length: 5 }, () => retryFailedFundings(store, ledger, NOW + 500)),
+    );
+    expect(results.flat()).toEqual(["t-1"]);
+    expect(ledger.sent).toHaveLength(10);
   });
 });
 
