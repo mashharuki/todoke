@@ -6,8 +6,9 @@
   "scripts": {
     "build": "tsc --noEmit",
     "typecheck": "tsc --noEmit",
-    "synth": "cdk synth --strict",
-    "diff": "cdk diff"
+    "synth": "pnpm build:lambda && cdk synth --strict",
+    "diff": "cdk diff",
+    "build:lambda": "node scripts/build-lambda.mjs"
   },
   "dependencies": {
     "aws-cdk-lib": "2.278.0",
@@ -16,6 +17,7 @@
   "devDependencies": {
     "@types/node": "24",
     "aws-cdk": "2.1149.0",
+    "esbuild": "0.28.2",
     "tsx": "4.23.15"
   }
 }

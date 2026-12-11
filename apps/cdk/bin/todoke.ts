@@ -2,7 +2,18 @@ import { App } from "aws-cdk-lib";
 import { TodokeStack } from "../lib/todoke-stack";
 
 const app = new App();
+
+// `cdk deploy -c corsOrigins=https://todoke.example -c demoSelfRegistration=64`
+// (`-c bedrockModelId=...` changes the AI extraction model)
+const corsOrigins = String(app.node.tryGetContext("corsOrigins") ?? "http://localhost:5173")
+  .split(",")
+  .map((origin) => origin.trim())
+  .filter(Boolean);
+
 new TodokeStack(app, "TodokeStack", {
-  // env is intentionally unset until an AWS account/region is chosen.
-  description: "Todoke backend (scaffold only; no resources yet)",
+  description: "Todoke backend: HTTP API, API and worker Lambdas, DynamoDB state",
+  env: { account: process.env.CDK_DEFAULT_ACCOUNT, region: "ap-northeast-1" },
+  corsOrigins,
+  demoSelfRegistration: Number(app.node.tryGetContext("demoSelfRegistration") ?? 64),
+  bedrockModelId: String(app.node.tryGetContext("bedrockModelId") ?? "jp.amazon.nova-2-lite-v1:0"),
 });

@@ -15,10 +15,13 @@
     "trustline:rlusd": "tsx --env-file=../../.env scripts/set-rlusd-trustline.ts",
     "escrow:smoke": "tsx --env-file=../../.env scripts/escrow-smoke.ts",
     "settle:smoke": "tsx --env-file=../../.env scripts/settle-smoke.ts",
-    "extract:smoke": "tsx scripts/extract-smoke.ts"
+    "extract:smoke": "tsx scripts/extract-smoke.ts",
+    "test:dynamo": "TODOKE_DYNAMODB_TEST=1 vitest run test/dynamo --testTimeout=60000"
   },
   "dependencies": {
     "@aws-sdk/client-bedrock-runtime": "3.1188.0",
+    "@aws-sdk/client-dynamodb": "3.1188.0",
+    "@aws-sdk/lib-dynamodb": "3.1188.0",
     "@aztec-foundation/bb.js": "6.0.0",
     "@hono/node-server": "2.1.11",
     "@todoke/shared": "workspace:*",
