@@ -35,8 +35,8 @@
 
 AWS 配置の最新版: ![AWS 構成図](architecture/todoke-aws-architecture.png)（編集用: [draw.io](architecture/todoke-aws-architecture.drawio)）
 
-- Web: Vercel 配信。世帯ウォレットは Privy。
-- バックエンド: AWS CDK で API Gateway、Lambda（Hono）、Step Functions、Aurora PostgreSQL Serverless v2（RDS Data API）、EventBridge Scheduler、Secrets Manager を管理する。AI による報告抽出は Lambda から Bedrock を直接呼ぶ。
+- Web: Vercel 配信の PWA。世帯の秘密は端末の中だけに置き、公開コミットメントだけを登録する（Privy は使っていない）。
+- バックエンド: AWS CDK で API Gateway（HTTP API）、Lambda（Hono の API と、非同期ジョブの worker）、DynamoDB（Stream、TTL）、EventBridge Scheduler（毎分の Keeper）、Secrets Manager を管理する。AI による報告抽出は Lambda から Bedrock を直接呼ぶ。計画時の Aurora と Step Functions は、Lambda の同時実行でも二重精算が起きない条件付き書き込みを DynamoDB で組むほうが簡潔なため、使っていない（[設計書](dynamodb-state-design.md)）。
 - 証明系: Lean 4 は制度ルールの証明と共通テストベクトルの照合。Noir/WASM は世帯 PWA で証明生成し、発券 Lambda が検証する。
 - 対象外（第1段階・第2段階とも）: zkVM、AgentCore、Redshift、複数店舗間の圏外同期。
 
