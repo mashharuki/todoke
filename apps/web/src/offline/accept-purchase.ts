@@ -27,6 +27,7 @@ export async function acceptPurchase(
     receiptId: args.receiptId,
     amount: args.amount,
     now: args.now,
+    token: token.trim(),
   });
   if (!accepted.ok) return accepted;
   return {

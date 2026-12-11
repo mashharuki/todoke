@@ -6,7 +6,12 @@ import { NOW, payload } from "./helpers";
 
 let n = 0;
 const open = () => RegisterStore.open(`test-${n++}`);
-const args = (receiptId: string, amount: string, now = NOW) => ({ receiptId, amount, now });
+const args = (receiptId: string, amount: string, now = NOW) => ({
+  receiptId,
+  amount,
+  now,
+  token: "signed-pass",
+});
 
 describe("RegisterStore.accept", () => {
   it("subtracts the balance and stores the receipt", async () => {

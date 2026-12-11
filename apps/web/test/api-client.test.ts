@@ -115,7 +115,7 @@ describe("settlement calls", () => {
   });
 
   it("sends receipts to /settlements and triggers the Keeper", async () => {
-    const receipts = [{ receiptId: "r1", ticketId: "t-1", amount: "3" }];
+    const receipts = [{ receiptId: "r1", ticketId: "t-1", amount: "3", token: "signed-pass" }];
     expect((await settleReceipts("http://api", receipts, fetchFn)).accepted).toEqual(["r1"]);
     expect((await runExpiry("http://api", fetchFn)).due).toBe(2);
     expect(seen.map((s) => s.url)).toEqual([

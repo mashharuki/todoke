@@ -18,6 +18,8 @@ export type Receipt = {
   balanceAfterMicro: bigint;
   /** Unix seconds. */
   acceptedAt: number;
+  /** The signed pass this purchase was made with: the settlement site needs it as proof. */
+  token: string;
   /** Unix seconds when the settlement site reported this receipt fully settled on the ledger. */
   settledAt?: number;
 };
@@ -78,7 +80,7 @@ export class RegisterStore {
    */
   async accept(
     payload: TicketPayload,
-    args: { receiptId: string; amount: string; now: number },
+    args: { receiptId: string; amount: string; now: number; token: string },
   ): Promise<AcceptResult> {
     let amountMicro: bigint;
     try {
@@ -119,6 +121,7 @@ export class RegisterStore {
         amountMicro,
         balanceAfterMicro,
         acceptedAt: args.now,
+        token: args.token,
       };
       tickets.put({
         ticketId: payload.ticketId,

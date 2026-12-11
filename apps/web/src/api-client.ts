@@ -1,5 +1,4 @@
 import type { Dashboard, DatasetId, DemoRun, TicketPayload, ZoneId } from "@todoke/shared";
-import { authHeaders } from "./admin-token";
 
 export class ApiRequestError extends Error {
   constructor(
@@ -39,7 +38,7 @@ async function call<T>(fetchFn: typeof fetch, url: string, init?: RequestInit): 
 
 const json = (body: unknown, headers: Record<string, string> = {}): RequestInit => ({
   method: "POST",
-  headers: { "Content-Type": "application/json", ...authHeaders(), ...headers },
+  headers: { "Content-Type": "application/json", ...headers },
   body: JSON.stringify(body),
 });
 
@@ -111,7 +110,7 @@ export type SettleResult = {
 /** Sends the register's receipts for settlement. Safe to repeat: a receipt settles once. */
 export const settleReceipts = (
   base: string,
-  receipts: { receiptId: string; ticketId: string; amount: string }[],
+  receipts: { receiptId: string; ticketId: string; amount: string; token: string }[],
   fetchFn: typeof fetch = fetch,
 ) => call<SettleResult>(fetchFn, `${base}/api/demo/settlements`, json({ receipts }));
 

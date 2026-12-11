@@ -11,7 +11,7 @@ const open = () => RegisterStore.open(`sync-${n++}`);
 async function storeWith(...purchases: [receiptId: string, amount: string][]) {
   const store = await open();
   for (const [receiptId, amount] of purchases) {
-    await store.accept(payload(), { receiptId, amount, now: NOW });
+    await store.accept(payload(), { receiptId, amount, now: NOW, token: "signed-pass" });
   }
   return store;
 }
@@ -22,7 +22,7 @@ function fakeApi(over: {
   progress?: Record<string, { units: number; finished: number }>;
   fail?: boolean;
 }) {
-  const sent: { receiptId: string; ticketId: string; amount: string }[][] = [];
+  const sent: { receiptId: string; ticketId: string; amount: string; token: string }[][] = [];
   const api: SettlementApi = {
     async settle(receipts) {
       if (over.fail) throw new TypeError("network down");
@@ -52,8 +52,8 @@ describe("syncReceipts", () => {
     const result = await syncReceipts(store, api, NOW + 100);
     expect(result).toEqual({ pending: 2, settled: 2, rejected: [] });
     expect(sent[0]).toEqual([
-      { receiptId: "r1", ticketId: "t-1", amount: "3" },
-      { receiptId: "r2", ticketId: "t-1", amount: "2" },
+      { receiptId: "r1", ticketId: "t-1", amount: "3", token: "signed-pass" },
+      { receiptId: "r2", ticketId: "t-1", amount: "2", token: "signed-pass" },
     ]);
     expect(await store.unsettled()).toEqual([]);
     expect((await store.receipts()).every((r) => r.settledAt === NOW + 100)).toBe(true);

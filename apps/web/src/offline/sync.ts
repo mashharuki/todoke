@@ -5,7 +5,9 @@ import { fromMicro } from "./amount";
  * keeps this file free of browser types (IndexedDB), so Node tests can use it too.
  */
 export type SyncStore = {
-  unsettled(): Promise<{ receiptId: string; ticketId: string; amountMicro: bigint }[]>;
+  unsettled(): Promise<
+    { receiptId: string; ticketId: string; amountMicro: bigint; token: string }[]
+  >;
   markSettled(receiptIds: string[], now: number): Promise<void>;
 };
 
@@ -19,7 +21,7 @@ export type SettleResponse = {
 /** The two server calls the sync needs (injected, so the logic is testable without a network). */
 export type SettlementApi = {
   settle(
-    receipts: { receiptId: string; ticketId: string; amount: string }[],
+    receipts: { receiptId: string; ticketId: string; amount: string; token: string }[],
   ): Promise<SettleResponse>;
   /** Progress of one receipt on the ledger, or undefined when the server does not know it. */
   status(receiptId: string): Promise<{ units: number; finished: number } | undefined>;
@@ -56,6 +58,7 @@ export async function syncReceipts(
       receiptId: r.receiptId,
       ticketId: r.ticketId,
       amount: fromMicro(r.amountMicro),
+      token: r.token,
     })),
   );
 

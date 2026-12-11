@@ -76,7 +76,11 @@ export function Household() {
       });
       setMessage(`この端末の世帯を ${zoneId} に登録しました`);
     } catch (e) {
-      setMessage(`登録できません: ${describeError(e)}`);
+      setMessage(
+        e instanceof ApiRequestError && e.status === 401
+          ? "この環境では、世帯の登録は登録機関（運用者）だけが行えます。登録を依頼してください"
+          : `登録できません: ${describeError(e)}`,
+      );
     }
   }
 
