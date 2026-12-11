@@ -1339,19 +1339,14 @@ summary {
     row-gap: 14px;
   }
 
-  .hero__top,
-  .flow {
-    grid-column: 1 / -1;
-  }
-
   .tagline {
     grid-column: 1;
-    grid-row: 2;
+    grid-row: 1;
   }
 
   .layers {
     grid-column: 2;
-    grid-row: 2;
+    grid-row: 1;
     grid-template-columns: 1fr 1fr;
   }
 
@@ -1479,4 +1474,259 @@ summary {
     height: 64px;
     font-size: 12px;
   }
+}
+
+/* ===== one screen per role: top bar, intro, home ===== */
+
+.topbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 20px;
+  padding: 2px 0 14px;
+  border-bottom: 2px solid var(--ink);
+}
+
+.brand--sm {
+  align-items: center;
+  gap: 10px;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.brand--sm .brand__mark {
+  width: 40px;
+  height: 40px;
+  font-size: 19px;
+  border-width: 2px;
+  box-shadow:
+    inset 0 0 0 2px var(--paper),
+    inset 0 0 0 3px var(--vermilion);
+  animation: none;
+}
+
+.brand--sm .brand__name {
+  font-family: var(--f-display);
+  font-weight: 800;
+  font-size: 28px;
+  line-height: 1;
+  letter-spacing: -0.02em;
+}
+
+.nav {
+  display: flex;
+  gap: 2px;
+}
+
+.nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 16px;
+  border-bottom: 3px solid transparent;
+  color: var(--ink-soft);
+  font-family: var(--f-body);
+  font-size: 14px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.nav a:hover {
+  color: var(--ink);
+}
+
+.nav a[aria-current="page"] {
+  color: var(--ink);
+  border-bottom-color: var(--vermilion);
+}
+
+.topbar__end {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-left: auto;
+}
+
+button.small {
+  min-height: 40px;
+  padding: 6px 14px;
+  font-size: 13px;
+}
+
+.intro {
+  margin: 22px 0 0;
+  max-width: 880px;
+  padding: 14px 18px;
+  border-left: 6px solid var(--vermilion);
+  background: var(--paper-2);
+}
+
+.intro__role {
+  margin: 0;
+  font-family: var(--f-display);
+  font-size: 22px;
+  font-weight: 800;
+}
+
+.intro__lead {
+  margin: 2px 0 0;
+  font-size: 14px;
+  color: var(--ink-soft);
+}
+
+.page {
+  display: grid;
+  gap: 26px;
+  max-width: 880px;
+  margin: 26px 0 0;
+}
+
+.page--wide {
+  max-width: none;
+}
+
+.hero {
+  margin-top: 22px;
+  padding-bottom: 26px;
+  border-bottom: 2px solid var(--ink);
+}
+
+.section-title {
+  margin: 6px 0 0;
+  font-family: var(--f-display);
+  font-size: 22px;
+  font-weight: 800;
+}
+
+.roles {
+  display: grid;
+  gap: 16px;
+}
+
+@media (min-width: 760px) {
+  .roles {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+.role {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 20px;
+  border: 2px solid var(--ink);
+  background: var(--paper);
+  box-shadow: var(--shadow);
+  color: var(--ink);
+  font-family: var(--f-body);
+  font-size: 14px;
+  text-decoration: none;
+  transition:
+    transform 0.15s,
+    box-shadow 0.15s;
+}
+
+.role:hover {
+  transform: translate(-2px, -2px);
+  box-shadow: 7px 7px 0 var(--ink);
+}
+
+.role b {
+  font-family: var(--f-display);
+  font-size: 21px;
+}
+
+.role__mark {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border: 2px solid var(--vermilion);
+  border-radius: 50%;
+  color: var(--vermilion);
+  font-family: var(--f-display);
+  font-size: 22px;
+  font-weight: 800;
+  transform: rotate(-7deg);
+}
+
+.role__go {
+  margin-top: auto;
+  padding-top: 8px;
+  color: var(--indigo);
+  font-weight: 700;
+}
+
+a.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  padding: 0 20px;
+  border: 2px solid var(--ink);
+  background: var(--ink);
+  box-shadow: 4px 4px 0 var(--vermilion);
+  color: var(--paper);
+  font-family: var(--f-body);
+  font-size: 14px;
+  font-weight: 700;
+  text-decoration: none;
+  transition:
+    transform 0.12s,
+    box-shadow 0.12s;
+}
+
+a.btn:hover {
+  transform: translate(-2px, -2px);
+  box-shadow: 6px 6px 0 var(--vermilion);
+}
+
+a.plain {
+  font-family: var(--f-body);
+  font-size: inherit;
+}
+
+.handoff {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 16px;
+  border: 1.5px dashed var(--indigo);
+  background: var(--paper-2);
+}
+
+.handoff .stepcap {
+  margin: 0;
+}
+
+.empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+.empty p {
+  margin: 0;
+}
+
+@media (max-width: 720px) {
+  .nav {
+    order: 3;
+    width: 100%;
+    margin-left: -8px;
+  }
+
+  .nav a {
+    padding: 0 12px;
+  }
+
+  .topbar__end {
+    margin-left: auto;
+  }
+}
+
+.page--home {
+  max-width: none;
+  margin-top: 28px;
 }

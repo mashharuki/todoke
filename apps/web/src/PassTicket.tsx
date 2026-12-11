@@ -87,7 +87,7 @@ export function PassTicket({ token, payload }: { token: string; payload: TicketP
         <button type="button" className="ghost" onClick={copy}>
           コピー
         </button>
-        <span className="hint">→ 弐のレジの「支援パス」欄に貼り付けます。</span>
+        <span className="hint">→ 店舗の画面のレジに、貼り付けます。</span>
         {copied && (
           <span className="copied" role="status">
             コピーしました

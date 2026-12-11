@@ -116,12 +116,12 @@ export function Dashboard() {
   }
 
   return (
-    <section className="sheet sheet--wide" id="p3">
+    <section className="sheet sheet--wide">
       <div className="sheet__head">
         <span className="sheet__no" aria-hidden="true">
-          参
+          弐
         </span>
-        <h2>ダッシュボード（拠出元別、1 単位 = 1 RLUSD）</h2>
+        <h2>台帳（拠出元別、1 単位 = 1 RLUSD）</h2>
         <span className="sheet__where">台帳（XRPL）</span>
       </div>
       <p className="sheet__sub">

@@ -132,10 +132,10 @@ export function Register() {
   const balance = outcome?.ok ? fromMicro(outcome.remainingMicro) : undefined;
 
   return (
-    <section className="sheet" id="p2">
+    <section className="sheet">
       <div className="sheet__head">
         <span className="sheet__no" aria-hidden="true">
-          弐
+          壱
         </span>
         <h2>レジ</h2>
         <span className="sheet__where">圏外でも可</span>
@@ -174,7 +174,7 @@ export function Register() {
             value={token}
             onChange={(e) => setToken(e.target.value)}
             rows={3}
-            placeholder="壱で発行したパスの文字列を、ここに貼り付けます"
+            placeholder="世帯の画面で発行したパスの文字列を、ここに貼り付けます"
             spellCheck={false}
           />
         </label>
