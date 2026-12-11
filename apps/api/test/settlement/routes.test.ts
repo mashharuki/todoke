@@ -149,7 +149,9 @@ describe("settlement and return", () => {
     const other = setup(); // another issuer with its own key
     const foreign = (await other.issue()).body.token;
     const [payloadPart = "", signature = ""] = token.split(".");
-    const tampered = `${payloadPart}.${signature.slice(0, -2)}AA`;
+    // Change the first character: all 6 of its bits are signature bits, so the result always differs
+    // (changing the last ones is not certain to: the final character carries padding bits).
+    const tampered = `${payloadPart}.${signature.startsWith("A") ? "B" : "A"}${signature.slice(1)}`;
 
     const res = await post("/api/demo/settlements", {
       receipts: [
