@@ -9,7 +9,7 @@
 | ウォレット             | 県・支援団体・店の Testnet ウォレットに RLUSD が必要。基本パス（10 RLUSD）は**県の 10 RLUSD**、上位パス（15）はさらに**支援団体の 5 RLUSD**を使う。店には trust line が要る。2026-12-10 の実測後の残高は県 0・支援団体 2・店 2 なので、**デモ前に <https://tryrlusd.com/> で補充する**        |
 | 環境変数               | [README](../README.md) の表を参照。デモでは `ADMIN_API_TOKEN`、`XRPL_ORACLE_SEED`、`XRPL_PREFECTURE_SEED`、`XRPL_NGO_SEED`、`XRPL_SETTLER_SEED`（または `XRPL_SHOP_SEED`）、`TICKET_SIGNING_KEY` を設定する。AI 抽出を見せるなら `BEDROCK_MODEL_ID=jp.amazon.nova-2-lite-v1:0` と `aws login` |
 | 返還を見せるための設定 | `SETTLEMENT_GRACE_SECONDS` を小さくする（例: 60）。画面の「有効期間」も短くする（例: 240）。既定の 1 日・1 時間のままでは、期限後の返還はデモの時間内に起きない                                                                                                                               |
-| 起動                   | `pnpm dev:api`、`pnpm dev:web`。画面の「管理者トークン」欄に `ADMIN_API_TOKEN` の値を入力する。API を再起動すると状態が消える（インメモリ）ので、**デモの途中では再起動しない**                                                                                                               |
+| 起動                   | `pnpm dev:api`、`pnpm dev:web`。世帯は画面から自分で登録する（`DEMO_SELF_REGISTRATION` を 1 以上にする。または運営者が README の `curl` で登録する）。API を再起動すると状態が消える（インメモリ）ので、**デモの途中では再起動しない**                                                        |
 
 ## 流れ（4層と失効・返還）
 
