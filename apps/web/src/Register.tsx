@@ -1,4 +1,3 @@
-import { Lism, Stack, Text } from "lism-css/react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ApiRequestError, getReceiptStatus, settleReceipts } from "./api-client";
 import { apiBase, SHOP_STORAGE_KEY as SHOP_KEY } from "./config";
@@ -122,88 +121,124 @@ export function Register() {
     };
   }, [store, sync]);
 
+  const keyLabel =
+    key === "loading"
+      ? "確認中"
+      : key === "missing"
+        ? "未取得（一度オンラインで開いてください）"
+        : key.source === "network"
+          ? "取得して端末に保存しました"
+          : "端末に保存した鍵を使用中（圏外）";
+  const balance = outcome?.ok ? fromMicro(outcome.remainingMicro) : undefined;
+
   return (
-    <Stack g="20">
-      <Lism as="h2" fz="2xl">
-        レジ（圏外でも受付できます）
-      </Lism>
-      <Text>
-        公開鍵:{" "}
-        {key === "loading"
-          ? "確認中"
-          : key === "missing"
-            ? "未取得（一度オンラインで開いてください）"
-            : key.source === "network"
-              ? "取得して端末に保存しました"
-              : "端末に保存した鍵を使用中（圏外）"}
-      </Text>
-      <label>
-        店舗のアドレス
-        <input
-          value={shop}
-          onChange={(e) => {
-            setShop(e.target.value.trim());
-            localStorage.setItem(SHOP_KEY, e.target.value.trim());
-          }}
-          placeholder="r..."
-          style={{ display: "block", width: "100%" }}
-        />
-      </label>
-      <label>
-        支援パス（QR の文字列）
-        <textarea
-          value={token}
-          onChange={(e) => setToken(e.target.value)}
-          rows={3}
-          style={{ display: "block", width: "100%" }}
-        />
-      </label>
-      <label>
-        支払い金額（RLUSD）
-        <input
-          value={amount}
-          onChange={(e) => setAmount(e.target.value)}
-          inputMode="decimal"
-          style={{ display: "block", width: "100%" }}
-        />
-      </label>
-      <button
-        type="button"
-        disabled={!ready || token.trim() === "" || amount === ""}
-        onClick={submit}
-      >
-        受け付ける
-      </button>
+    <section className="sheet" id="p2">
+      <div className="sheet__head">
+        <span className="sheet__no" aria-hidden="true">
+          弐
+        </span>
+        <h2>レジ</h2>
+        <span className="sheet__where">圏外でも可</span>
+      </div>
+      <p className="sheet__sub">
+        パスの署名と期限は、端末の中だけで確かめる。通信がなくても、受け付けて残高を減らす。
+      </p>
 
-      {outcome && (
-        <Text role="status">
-          {outcome.ok
-            ? `${outcome.duplicate ? "受付済みです（二重には引き落としません）。" : "受け付けました。"}` +
-              `残高 ${fromMicro(outcome.remainingMicro)} RLUSD`
-            : `受け付けできません: ${REASONS[outcome.reason] ?? outcome.reason}`}
-        </Text>
-      )}
+      <div className="stack">
+        <div className="till">
+          <div>
+            <small>残高（RLUSD）</small>
+            <b>{balance ?? "—"}</b>
+          </div>
+          <div className="till__key">
+            公開鍵: {keyLabel}
+            <br />
+            受付記録 {receipts.length} 件
+          </div>
+        </div>
 
-      <Lism as="h3" fz="xl">
-        受付記録（{receipts.length} 件）
-      </Lism>
-      <Text>
-        受付記録は、通信できるようになると自動で精算拠点へ送られます（15
-        秒ごとに、完了するまで再送）。
-      </Text>
-      <button type="button" disabled={receipts.length === 0} onClick={() => void sync()}>
-        今すぐ送る
-      </button>
-      {settleMessage && <Text role="status">{settleMessage}</Text>}
-      <Stack as="ul" g="10">
-        {receipts.map((r) => (
-          <li key={r.receiptId}>
-            {new Date(r.acceptedAt * 1000).toLocaleString("ja-JP")}　{fromMicro(r.amountMicro)}{" "}
-            RLUSD （残高 {fromMicro(r.balanceAfterMicro)}）
-            {r.settledAt === undefined ? "精算待ち" : "✓ 精算済み"}
-          </li>
-        ))}
-      </Stack>
-    </Stack>
+        <label>
+          店舗のアドレス
+          <input
+            value={shop}
+            onChange={(e) => {
+              setShop(e.target.value.trim());
+              localStorage.setItem(SHOP_KEY, e.target.value.trim());
+            }}
+            placeholder="r..."
+          />
+        </label>
+        <label>
+          支援パス（QR の文字列）
+          <textarea
+            value={token}
+            onChange={(e) => setToken(e.target.value)}
+            rows={3}
+            placeholder="壱で発行したパスの文字列を、ここに貼り付けます"
+            spellCheck={false}
+          />
+        </label>
+        <label>
+          支払い金額（RLUSD）
+          <input
+            value={amount}
+            onChange={(e) => setAmount(e.target.value)}
+            inputMode="decimal"
+            placeholder="例: 1"
+          />
+        </label>
+        <button
+          type="button"
+          className="block"
+          disabled={!ready || token.trim() === "" || amount === ""}
+          onClick={submit}
+        >
+          受け付ける
+        </button>
+
+        {outcome && (
+          <p className="note" role="status">
+            {outcome.ok
+              ? `${outcome.duplicate ? "受付済みです（二重には引き落としません）。" : "受け付けました。"}` +
+                `残高 ${fromMicro(outcome.remainingMicro)} RLUSD`
+              : `受け付けできません: ${REASONS[outcome.reason] ?? outcome.reason}`}
+          </p>
+        )}
+
+        <h3 className="slips-title">受付記録（{receipts.length} 件）</h3>
+        <p className="hint">
+          受付記録は、通信できるようになると自動で精算拠点へ送られます（15
+          秒ごとに、完了するまで再送）。
+        </p>
+        <div className="ticket-actions">
+          <button
+            type="button"
+            className="ghost"
+            disabled={receipts.length === 0}
+            onClick={() => void sync()}
+          >
+            今すぐ送る
+          </button>
+        </div>
+        {settleMessage && (
+          <p className="note" role="status">
+            {settleMessage}
+          </p>
+        )}
+        <ul className="slips">
+          {receipts.map((r) => (
+            <li key={r.receiptId} className="slip" data-settled={r.settledAt !== undefined}>
+              <span>{new Date(r.acceptedAt * 1000).toLocaleString("ja-JP")}</span>
+              <span>
+                <b>{fromMicro(r.amountMicro)}</b> RLUSD （残高 {fromMicro(r.balanceAfterMicro)}）
+              </span>
+              <span className="slip__state">
+                {r.settledAt === undefined ? "精算待ち" : "✓ 精算済み"}
+              </span>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
   );
 }
