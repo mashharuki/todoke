@@ -1,5 +1,6 @@
 import type { TicketPayload } from "@todoke/shared";
 import { useEffect, useState } from "react";
+import { accountUrl } from "./explorer";
 import { msg, useI18n } from "./i18n";
 
 const TIER_LABEL: Record<TicketPayload["tier"], string> = {
@@ -57,7 +58,11 @@ export function PassTicket({ token, payload }: { token: string; payload: TicketP
             <dt>{t("ゾーン")}</dt>
             <dd>{payload.zoneId}</dd>
             <dt>{t("使える店")}</dt>
-            <dd>{payload.shop}</dd>
+            <dd>
+              <a href={accountUrl(payload.shop)} target="_blank" rel="noreferrer">
+                {payload.shop}
+              </a>
+            </dd>
             <dt>{t("有効期限")}</dt>
             <dd>{expiry}</dd>
           </dl>

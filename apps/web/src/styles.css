@@ -1785,3 +1785,14 @@ html:lang(en) .layers li::before {
 html:lang(en) .tagline {
   font-size: clamp(18px, 2.3vw, 26px);
 }
+
+/* links to the explorer: long hashes wrap, and read on the dark ticket */
+.mono a {
+  word-break: break-all;
+}
+
+.ticket dd a {
+  color: inherit;
+  font-family: inherit;
+  font-size: inherit;
+}

@@ -1,4 +1,5 @@
 import type { DemoRun } from "@todoke/shared";
+import { txUrl } from "./explorer";
 import { msg, useI18n } from "./i18n";
 
 const STAGE_LABEL: Record<string, string> = {
@@ -73,7 +74,10 @@ export function RunResult({ run, compact = false }: { run: DemoRun; compact?: bo
       </div>
       {!compact && run.oracle && (
         <p className="mono">
-          {t("Oracle 取引: {tx}", { tx: run.oracle.txHash })}
+          {t("Oracle 取引:")}{" "}
+          <a href={txUrl(run.oracle.txHash)} target="_blank" rel="noreferrer">
+            {run.oracle.txHash}
+          </a>
           {run.oracle.ledgerIndex !== undefined &&
             t("（台帳 {ledger}）", { ledger: run.oracle.ledgerIndex })}
         </p>

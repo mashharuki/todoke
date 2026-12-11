@@ -7,6 +7,7 @@ import type {
 import { useCallback, useEffect, useState } from "react";
 import { ApiRequestError, getDashboard, runExpiry } from "./api-client";
 import { apiBase } from "./config";
+import { accountUrl, txUrl } from "./explorer";
 import { msg, useI18n } from "./i18n";
 
 const SOURCE_LABEL: Record<DashboardSource, string> = {
@@ -26,14 +27,13 @@ const KIND_LABEL: Record<keyof UnitCounts, string> = {
   expired: msg("失効"),
   returned: msg("返還済み"),
 };
-const EXPLORER = "https://testnet.xrpl.org/transactions/";
 
 function Hash({ label, hash }: { label: string; hash: string | undefined }) {
   if (!hash) return null;
   return (
     <>
       {label}{" "}
-      <a href={`${EXPLORER}${hash}`} target="_blank" rel="noreferrer" title={hash}>
+      <a href={txUrl(hash)} target="_blank" rel="noreferrer" title={hash}>
         {hash.slice(0, 10)}…
       </a>{" "}
     </>
@@ -218,7 +218,22 @@ export function Dashboard() {
                       d: x.bySource.ngo.returned,
                     })}
                   </p>
-                  <p className="mono">Oracle {x.oracleSnapshotId}</p>
+                  <p className="mono">
+                    Oracle{" "}
+                    <a
+                      href={txUrl(x.oracleSnapshotId.split("@")[0] ?? "")}
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      {x.oracleSnapshotId}
+                    </a>
+                  </p>
+                  <p className="mono">
+                    {t("店舗の口座")}:{" "}
+                    <a href={accountUrl(x.shop)} target="_blank" rel="noreferrer">
+                      {x.shop}
+                    </a>
+                  </p>
                   <details>
                     <summary>{t("確定した取引（{n} 単位）", { n: x.escrows.length })}</summary>
                     <ul>

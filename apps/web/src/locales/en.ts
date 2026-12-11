@@ -231,7 +231,8 @@ export const en: Record<string, string> = {
   "{n} 戸": "{n} households",
   "（原文 p.{page}「{quote}」と一致）": "(matches source p.{page} “{quote}”)",
   "保留（{reason}）": "On hold ({reason})",
-  "Oracle 取引: {tx}": "Oracle transaction: {tx}",
+  "Oracle 取引:": "Oracle transaction:",
+  店舗の口座: "Shop account",
   "（台帳 {ledger}）": " (ledger {ledger})",
   "失敗: {message}": "Failed: {message}",
 };
