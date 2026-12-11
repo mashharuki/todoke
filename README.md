@@ -14,9 +14,7 @@ https://todoke-gold.vercel.app/
 
 ## Demo video
 
-YouTube: coming soon
-
-<!-- When the video is up, replace the line above with: [Watch on YouTube](https://www.youtube.com/watch?v=VIDEO_ID) -->
+[Watch on YouTube](https://youtu.be/uQqgUMx5NNw)
 
 ## How it works
 

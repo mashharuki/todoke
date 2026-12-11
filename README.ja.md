@@ -14,9 +14,7 @@ https://todoke-gold.vercel.app/
 
 ## デモ動画
 
-YouTube: 準備中
-
-<!-- 動画を公開したら、上の 1 行を次に置き換える: [YouTube で見る](https://www.youtube.com/watch?v=VIDEO_ID) -->
+[YouTube で見る](https://youtu.be/uQqgUMx5NNw)
 
 ## 処理の流れ
 
