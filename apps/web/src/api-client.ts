@@ -132,6 +132,18 @@ export async function getReceiptStatus(
 export const runExpiry = (base: string, fetchFn: typeof fetch = fetch) =>
   call<{ due: number }>(fetchFn, `${base}/api/demo/settlements/expire`, json({}));
 
+/** Whether this server can issue Apple Wallet passes (it needs the operator's signing setup). */
+export async function getWalletSupport(
+  base: string,
+  fetchFn: typeof fetch = fetch,
+): Promise<boolean> {
+  try {
+    return (await call<{ apple: boolean }>(fetchFn, `${base}/api/demo/wallet`)).apple;
+  } catch {
+    return false;
+  }
+}
+
 export const getDashboard = (base: string, fetchFn: typeof fetch = fetch) =>
   call<Dashboard>(fetchFn, `${base}/api/demo/dashboard`);
 

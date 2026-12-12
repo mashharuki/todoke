@@ -1,4 +1,5 @@
-import { existsSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { dirname } from "node:path";
 import { toHexField } from "@todoke/shared";
 import type { FundingSnapshot, SnapshotableStore } from "./settlement/store";
 import type { EligibilityGate } from "./zk/eligibility";
@@ -43,6 +44,7 @@ export function loadState(path: string): PersistedState | undefined {
 /** Writes to a temporary file and renames it, so a crash never leaves a half-written file. */
 export function saveState(path: string, state: PersistedState): void {
   const tmp = `${path}.tmp`;
+  mkdirSync(dirname(path), { recursive: true });
   writeFileSync(tmp, `${JSON.stringify(state)}\n`, { mode: 0o600 });
   renameSync(tmp, path);
 }

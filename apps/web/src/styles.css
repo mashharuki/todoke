@@ -790,6 +790,49 @@ summary {
   gap: 12px;
 }
 
+.qrcard {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  padding: 14px;
+  background: #fff;
+  border: 1.5px solid var(--ink);
+  box-shadow: var(--shadow);
+}
+
+.qrcard[data-expired="true"] .qr {
+  opacity: 0.25;
+}
+
+.qr {
+  width: min(100%, 440px);
+  height: auto;
+  aspect-ratio: 1;
+}
+
+.ticket-actions form {
+  margin: 0;
+}
+
+.scanner {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+}
+
+.scanner__video {
+  width: 100%;
+  max-height: 55vh;
+  background: var(--ink);
+  object-fit: cover;
+}
+
+.scanner__frame {
+  position: absolute;
+  width: 0;
+  height: 0;
+}
+
 /* ---------- register (レジ) ---------- */
 
 .till {

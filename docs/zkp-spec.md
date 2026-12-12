@@ -1,6 +1,6 @@
 # 世帯資格の ZKP: 回路の仕様
 
-状態: **回路・API の検証・ブラウザ用の証明コードまで実装済み。実ブラウザでの動作は未確認**。
+状態: **回路・API の検証・ブラウザでの証明生成まで実装済み。実ブラウザ（Chromium）で、世帯の登録 → 証明生成 → API の検証 → 発券まで通した（2026-12-12、ローカル API。XRPL を介さない確定済み観測）**。Safari と実機のスマートフォンは未確認。
 
 - 回路: [`circuits/eligibility`](../circuits/eligibility/src/main.nr)（Noir 1.0.0、証明バックエンドは Barretenberg `bb` 6.0.0 の UltraHonk）
 - 実行: `pnpm zk:test`（`nargo test`）。証明の生成と検証の手順は末尾
@@ -60,7 +60,7 @@
 | 証明サイズ                    | 約 14.6 KB                                              |
 | 検証                          | 成功。公開入力を 1 つ書き換えると `verification failed` |
 
-ブラウザ（WASM）での証明時間は**未測定**（ネイティブとは桁が違う可能性が高い）。Node のテスト（エンドツーエンド 4 件、実際の証明を数回生成）は全体で 2 秒未満。Vite のビルドで、Barretenberg のチャンクが約 5.4 MB（gzip 約 4 MB）、Noir の WASM が約 3.8 MB。
+ブラウザ（WASM、シングルスレッド。`SharedArrayBuffer` なし）での実測（2026-12-12、Chromium、本番ビルド）: 初回の読み込みから「発行」ボタンを押して券が出るまで **約 1.4 秒**（登録簿の取得、証明の生成、API の検証を含む）。2 回目以降の証明の生成は約 1.2 秒、証明サイズは 14,656 バイト。開発サーバー（Vite、未バンドル）の初回は Barretenberg の読み込みで約 14 秒かかるが、本番ビルドでは出ない。実行は、`pnpm --filter @todoke/api dev:local`（XRPL なしのローカル API）と `pnpm dev:web`、`http://localhost:5173/#/household?run=local-demo`。Node のテスト（エンドツーエンド 4 件、実際の証明を数回生成）は全体で 2 秒未満。Vite のビルドで、Barretenberg のチャンクが約 5.4 MB（gzip 約 4 MB）、Noir の WASM が約 3.8 MB。
 
 ## テスト（`nargo test`、11 件）
 

@@ -166,10 +166,14 @@ export const en: Record<string, string> = {
   返還へ: "Returning",
   "発行しました: {amount} RLUSD（{tier}）／有効期限 {expiry}":
     "Issued: {amount} RLUSD ({tier}) / expires {expiry}",
-  "→ 店舗の画面のレジに、貼り付けます。": "→ Paste it into the register on the shop screen.",
   "QR の中身（文字列）を見る": "Show what the QR holds (text)",
-  "QR 画像は未実装です。この文字列が、QR の中身にあたります。":
-    "The QR image is not implemented. This text is what the QR would hold.",
+  "店のレジで読み取るための、支援パスの QR コード":
+    "QR code of the aid pass, to be read at the shop register",
+  "店のレジで、この QR を読み取ってもらいます。圏外でも使えます。":
+    "Have the shop register read this QR. It works with no signal.",
+  "Apple ウォレットに追加": "Add to Apple Wallet",
+  "ウォレットへの追加は、iPhone の Safari で開いてください。":
+    "To add it to Wallet, open this page in Safari on an iPhone.",
 
   // register
   レジ: "Register",
@@ -186,6 +190,17 @@ export const en: Record<string, string> = {
   "支援パス（QR の文字列）": "Aid pass (the QR text)",
   "世帯の画面で発行したパスの文字列を、ここに貼り付けます":
     "Paste the pass text issued on the household screen here",
+  "カメラで QR を読み取る": "Scan the QR with the camera",
+  "QR を読み取りました。金額を入れて、受け付けてください。":
+    "QR read. Enter the amount and accept it.",
+  "カメラを起動しています…": "Starting the camera…",
+  "世帯の画面の QR を、枠の中に映してください":
+    "Point the camera at the QR on the household screen",
+  "カメラの使用が許可されていません。ブラウザの設定で許可するか、文字列を貼り付けてください":
+    "Camera access is not allowed. Allow it in the browser settings, or paste the text.",
+  "この端末ではカメラを使えません（HTTPS のページが必要です）。文字列を貼り付けてください":
+    "The camera is not available here (it needs an HTTPS page). Paste the text instead.",
+  カメラを閉じる: "Close the camera",
   "支払い金額（RLUSD）": "Amount to pay (RLUSD)",
   "例: 1": "e.g. 1",
   受け付ける: "Accept",

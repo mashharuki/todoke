@@ -7,6 +7,7 @@ import { fromMicro } from "./offline/amount";
 import { loadPublicKey } from "./offline/key-cache";
 import { type Receipt, RegisterStore } from "./offline/register-store";
 import { syncReceipts } from "./offline/sync";
+import { QrScanner } from "./QrScanner";
 
 /** How often the register retries sending receipts that are not settled yet. */
 const SYNC_INTERVAL_MS = 15_000;
@@ -34,6 +35,8 @@ export function Register() {
   const [outcome, setOutcome] = useState<PurchaseOutcome>();
   const [receipts, setReceipts] = useState<Receipt[]>([]);
   const [busy, setBusy] = useState(false);
+  const [scanning, setScanning] = useState(false);
+  const [scanned, setScanned] = useState(false);
   const [settleMessage, setSettleMessage] = useState<string>();
   // The same purchase (pass + amount) keeps one receipt ID until it succeeds, so a retry is safe.
   const pending = useRef<{ fingerprint: string; receiptId: string }>(undefined);
@@ -179,6 +182,33 @@ export function Register() {
             spellCheck={false}
           />
         </label>
+        {scanning ? (
+          <QrScanner
+            onScan={(text) => {
+              setToken(text.trim());
+              setOutcome(undefined);
+              setScanned(true);
+              setScanning(false);
+            }}
+            onClose={() => setScanning(false)}
+          />
+        ) : (
+          <button
+            type="button"
+            className="block"
+            onClick={() => {
+              setScanned(false);
+              setScanning(true);
+            }}
+          >
+            {t("カメラで QR を読み取る")}
+          </button>
+        )}
+        {scanned && (
+          <p className="note" role="status">
+            {t("QR を読み取りました。金額を入れて、受け付けてください。")}
+          </p>
+        )}
         <label>
           {t("支援パス（QR の文字列）")}
           <textarea

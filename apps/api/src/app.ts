@@ -10,6 +10,8 @@ import { operatorCheck, type RateLimitOptions, rateLimitWrites } from "./securit
 import { type SettlementDeps, settlementRoutes } from "./settlement/routes";
 import { loadTicketKeys, type TicketKeys } from "./ticket/keys";
 import { ticketRoutes } from "./ticket/routes";
+import type { ApplePassConfig } from "./wallet/apple-pass";
+import { walletRoutes } from "./wallet/routes";
 import type { EligibilityGate } from "./zk/eligibility";
 import { registryRoutes } from "./zk/routes";
 
@@ -34,6 +36,8 @@ export type AppDeps = {
   demoSelfRegistration?: number;
   /** Household eligibility proofs. Without it, passes are issued without a proof (dev only). */
   eligibility?: EligibilityGate;
+  /** Signing setup for Apple Wallet passes. Without it the Wallet endpoint answers 501. */
+  appleWallet?: ApplePassConfig;
   /** Per-client limit on write requests. Defaults to 60 per minute. */
   rateLimit?: RateLimitOptions;
   /** Clock in unix seconds (tests inject a fixed one). */
@@ -52,6 +56,7 @@ export function createApp({
   adminToken,
   demoSelfRegistration = 0,
   eligibility,
+  appleWallet,
   rateLimit = { max: 60, windowMs: 60_000 },
   now,
   jobs = inProcessJobs({ runs: store, publisher, settlement, now }),
@@ -79,6 +84,7 @@ export function createApp({
   app.route("/api/demo/runs", runsRoutes(store, publisher, extractor, jobs));
   app.route("/api/demo", ticketRoutes(store, ticketKeys, now, settlement, eligibility, jobs));
 
+  app.route("/api/demo", walletRoutes(appleWallet, ticketKeys.publicKey, now));
   app.route("/api/demo", settlementRoutes(settlement, now, jobs, ticketKeys.publicKey));
   app.route(
     "/api/demo",

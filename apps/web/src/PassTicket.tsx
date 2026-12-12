@@ -1,7 +1,10 @@
 import type { TicketPayload } from "@todoke/shared";
 import { useEffect, useState } from "react";
+import { getWalletSupport } from "./api-client";
+import { apiBase } from "./config";
 import { accountUrl } from "./explorer";
 import { msg, useI18n } from "./i18n";
+import { QrCode } from "./QrCode";
 
 const TIER_LABEL: Record<TicketPayload["tier"], string> = {
   basic: msg("基本"),
@@ -36,8 +39,17 @@ export function PassTicket({ token, payload }: { token: string; payload: TicketP
   const expired = left === 0;
   const low = !expired && left <= 30;
   const [copied, setCopied] = useState(false);
+  const [wallet, setWallet] = useState(false);
   const locale = lang === "ja" ? "ja-JP" : "en-GB";
   const expiry = new Date(payload.expiresAt * 1000).toLocaleString(locale);
+
+  useEffect(() => {
+    let cancelled = false;
+    getWalletSupport(apiBase).then((apple) => !cancelled && setWallet(apple));
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   async function copy() {
     await navigator.clipboard.writeText(token);
@@ -98,20 +110,37 @@ export function PassTicket({ token, payload }: { token: string; payload: TicketP
           expiry,
         })}
       </p>
+      <div className="qrcard" data-expired={expired}>
+        <QrCode value={token} label={t("店のレジで読み取るための、支援パスの QR コード")} />
+        <p className="hint">
+          {t("店のレジで、この QR を読み取ってもらいます。圏外でも使えます。")}
+        </p>
+      </div>
       <div className="ticket-actions">
         <button type="button" className="ghost" onClick={copy}>
           {t("コピー")}
         </button>
-        <span className="hint">{t("→ 店舗の画面のレジに、貼り付けます。")}</span>
+        {wallet && (
+          // A plain form post: the browser itself opens the response, which is what makes
+          // iPhone Safari offer "Add to Apple Wallet" (a fetched blob does not).
+          <form method="post" action={`${apiBase}/api/demo/passes/apple`}>
+            <input type="hidden" name="token" value={token} />
+            <button type="submit" className="ghost" disabled={expired}>
+              {t("Apple ウォレットに追加")}
+            </button>
+          </form>
+        )}
         {copied && (
           <span className="copied" role="status">
             {t("コピーしました")}
           </span>
         )}
       </div>
+      {wallet && (
+        <p className="hint">{t("ウォレットへの追加は、iPhone の Safari で開いてください。")}</p>
+      )}
       <details>
         <summary>{t("QR の中身（文字列）を見る")}</summary>
-        <p className="hint">{t("QR 画像は未実装です。この文字列が、QR の中身にあたります。")}</p>
         <textarea readOnly rows={4} value={token} spellCheck={false} />
       </details>
     </div>

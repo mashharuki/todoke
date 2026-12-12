@@ -4,6 +4,7 @@ import { startKeeper } from "./settlement/keeper";
 import { MemoryFundingStore } from "./settlement/store";
 import { applyState, loadState, startAutosave } from "./state-file";
 import { loadTicketKeys } from "./ticket/keys";
+import { loadApplePassConfig } from "./wallet/apple-pass";
 import { createExtractor, createLedger, createPublisher, parseCorsOrigins } from "./wiring";
 import { createEligibilityGate } from "./zk/eligibility";
 
@@ -52,6 +53,13 @@ console.log(
   eligibility
     ? "Eligibility proofs required for every pass"
     : "REQUIRE_ELIGIBILITY_PROOF not set: passes are issued WITHOUT a household proof",
+);
+
+const appleWallet = loadApplePassConfig(process.env);
+console.log(
+  appleWallet
+    ? `Apple Wallet passes enabled: passType=${appleWallet.passTypeIdentifier}`
+    : "APPLE_PASS_* not set: Apple Wallet passes disabled",
 );
 
 const ticketKeys = loadTicketKeys(process.env.TICKET_SIGNING_KEY);
@@ -107,6 +115,7 @@ serve(
       adminToken,
       demoSelfRegistration,
       eligibility,
+      appleWallet,
     }).fetch,
     port,
   },

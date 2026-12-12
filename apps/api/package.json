@@ -7,6 +7,7 @@
     "dev": "tsx watch --env-file=../../.env src/server.ts",
     "build": "tsc --noEmit",
     "typecheck": "tsc --noEmit",
+    "dev:local": "tsx watch scripts/dev-local.ts",
     "vectors:gen": "tsx scripts/gen-scoring-vectors.ts",
     "test": "vitest run",
     "verify:testnet": "tsx --env-file=../../.env scripts/verify-testnet-account.ts",
@@ -27,6 +28,7 @@
     "@hono/node-server": "2.1.11",
     "@todoke/shared": "workspace:*",
     "hono": "5.0.0",
+    "passkit-generator": "3.7.1",
     "xrpl": "5.4.0",
     "zod": "4.6.7"
   },

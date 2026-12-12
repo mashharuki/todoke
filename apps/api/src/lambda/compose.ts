@@ -9,6 +9,7 @@ import { DynamoRunStore } from "../dynamo/run-store";
 import { makeTable, type Table } from "../dynamo/table";
 import type { JobContext } from "../jobs";
 import { loadTicketKeysFromSecret } from "../ticket/keys";
+import { loadApplePassConfig } from "../wallet/apple-pass";
 import { createExtractor, createLedger, createPublisher, parseCorsOrigins } from "../wiring";
 import { createEligibilityGate } from "../zk/eligibility";
 
@@ -62,6 +63,7 @@ export function apiDeps(env: Env, table: Table): AppDeps {
     }),
     // Per-client limits need the caller's address; API Gateway throttling does that better here.
     rateLimit: { max: Number(env.RATE_LIMIT_MAX ?? 600), windowMs: 60_000 },
+    appleWallet: loadApplePassConfig(env),
     jobs: new DynamoJobQueue(table),
   };
 }
